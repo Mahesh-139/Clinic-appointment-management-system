@@ -1,16 +1,16 @@
 import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
+import { Mail, Lock, Heart, ArrowRight, Stethoscope, User } from "lucide-react";
 import Input from "../../components/Input.jsx";
 import Button from "../../components/Button.jsx";
 import { loginPatient, loginDoctor } from "../../services/authService.js";
 import { useAuth } from "../../hooks/useAuth.js";
 import { ROLES } from "../../utils/constants.js";
-import { fadeInUp } from "../../components/animations/variants.js";
+import { fadeInUp, staggerChildren } from "../../components/animations/variants.js";
 
 /**
- * Single login page with an explicit Patient / Doctor choice, per the
- * auth architecture.
+ * Premium login page — patient/doctor role selector with glass card.
  */
 export default function Login() {
   const location = useLocation();
@@ -53,81 +53,144 @@ export default function Login() {
   }
 
   return (
-    <section className="mx-auto flex max-w-md flex-col px-4 py-16 sm:px-6">
-      <motion.div initial="hidden" animate="visible" variants={fadeInUp}>
-        <h1 className="text-2xl font-semibold text-slate-900">Log in</h1>
-        <p className="mt-1 text-sm text-slate-500">Choose your account type to continue.</p>
+    <div className="flex min-h-[calc(100vh-5rem)] items-center justify-center px-4 py-16 sm:px-6">
+      {/* Background decorative */}
+      <div className="absolute inset-0 bg-gradient-mesh pointer-events-none" />
+      <div className="absolute top-0 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-clinic-100/40 blur-3xl pointer-events-none" />
 
-        {successMessage && (
-          <div className="mt-4 rounded-md bg-emerald-50 p-3 text-sm text-emerald-800 border border-emerald-200">
-            {successMessage}
-          </div>
-        )}
+      <motion.div
+        initial="hidden"
+        animate="visible"
+        variants={staggerChildren}
+        className="relative w-full max-w-md"
+      >
+        {/* Header */}
+        <motion.div variants={fadeInUp} className="mb-8 text-center">
+          <Link to="/" className="inline-flex items-center gap-2 group mb-6">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-clinic-600 shadow-clinic group-hover:shadow-clinic-lg transition-all">
+              <Heart className="h-5 w-5 text-white" strokeWidth={2.5} />
+            </div>
+            <span className="text-xl font-bold">
+              <span className="text-clinic-700">Clinic</span>
+              <span className="text-slate-800">Care</span>
+            </span>
+          </Link>
+          <h1 className="text-2xl font-bold text-slate-900">Welcome back</h1>
+          <p className="mt-1.5 text-sm text-slate-500">Sign in to your account to continue</p>
+        </motion.div>
 
-        <div className="mt-6 grid grid-cols-2 gap-2 rounded-lg bg-slate-100 p-1">
-          {[ROLES.PATIENT, ROLES.DOCTOR].map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => {
-                setRole(r);
-                setError("");
-              }}
-              className={`rounded-md py-2 text-sm font-medium capitalize transition-colors ${
-                role === r ? "bg-white text-clinic-700 shadow-sm" : "text-slate-500"
-              }`}
-            >
-              {r} login
-            </button>
-          ))}
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <Input
-            id="email"
-            label="Email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-          />
-          <Input
-            id="password"
-            label="Password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          {error && (
-            <div className="rounded-md bg-red-50 p-3 text-sm text-red-700 border border-red-200">
-              {error}
+        {/* Glass card */}
+        <motion.div
+          variants={fadeInUp}
+          className="rounded-3xl border border-white/40 bg-white/80 p-8 shadow-glass-lg backdrop-blur-md"
+        >
+          {/* Success message */}
+          {successMessage && (
+            <div className="mb-6 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+              <div className="h-5 w-5 mt-0.5 flex-shrink-0 rounded-full bg-emerald-500 flex items-center justify-center">
+                <span className="text-white text-xs font-bold">✓</span>
+              </div>
+              <p className="text-sm text-emerald-800">{successMessage}</p>
             </div>
           )}
-          <Button type="submit" variant="primary" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? "Logging in..." : `Log in as ${role}`}
-          </Button>
-        </form>
 
-        <p className="mt-4 text-center text-sm text-slate-500">
-          {role === ROLES.PATIENT ? (
-            <>
-              New here?{" "}
-              <Link to="/register?role=patient" className="font-medium text-clinic-700 hover:underline">
-                Create a patient account
-              </Link>
-            </>
-          ) : (
-            <>
-              New doctor?{" "}
-              <Link to="/register?role=doctor" className="font-medium text-clinic-700 hover:underline">
-                Register as a doctor
-              </Link>
-            </>
-          )}
-        </p>
+          {/* Role Selector */}
+          <div className="mb-6 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+            {[
+              { role: ROLES.PATIENT, label: "Patient", icon: User },
+              { role: ROLES.DOCTOR, label: "Doctor", icon: Stethoscope },
+            ].map((opt) => {
+              const Icon = opt.icon;
+              return (
+                <button
+                  key={opt.role}
+                  type="button"
+                  onClick={() => { setRole(opt.role); setError(""); }}
+                  className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-all duration-150 ${
+                    role === opt.role
+                      ? "bg-white text-clinic-700 shadow-glass-sm"
+                      : "text-slate-500 hover:text-slate-700"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={1.75} />
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <Input
+              id="email"
+              label="Email address"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              leftIcon={<Mail className="h-4 w-4" />}
+            />
+            <Input
+              id="password"
+              label="Password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              leftIcon={<Lock className="h-4 w-4" />}
+            />
+
+            {error && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700"
+                role="alert"
+              >
+                {error}
+              </motion.div>
+            )}
+
+            <Button
+              type="submit"
+              variant="primary"
+              className="w-full"
+              size="lg"
+              loading={isSubmitting}
+              rightIcon={!isSubmitting ? <ArrowRight className="h-4 w-4" /> : undefined}
+            >
+              {isSubmitting ? "Signing in..." : `Sign in as ${role}`}
+            </Button>
+          </form>
+
+          {/* Footer */}
+          <p className="mt-6 text-center text-sm text-slate-500">
+            {role === ROLES.PATIENT ? (
+              <>
+                New here?{" "}
+                <Link
+                  to="/register?role=patient"
+                  className="font-semibold text-clinic-700 hover:text-clinic-800 hover:underline"
+                >
+                  Create a patient account
+                </Link>
+              </>
+            ) : (
+              <>
+                New doctor?{" "}
+                <Link
+                  to="/register?role=doctor"
+                  className="font-semibold text-clinic-700 hover:text-clinic-800 hover:underline"
+                >
+                  Register as a doctor
+                </Link>
+              </>
+            )}
+          </p>
+        </motion.div>
       </motion.div>
-    </section>
+    </div>
   );
 }

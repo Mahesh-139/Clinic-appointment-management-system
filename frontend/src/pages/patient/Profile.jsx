@@ -1,12 +1,28 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Card from "../../components/Card.jsx";
-import Input from "../../components/Input.jsx";
+import { motion } from "framer-motion";
+import {
+  User,
+  Mail,
+  Phone,
+  Calendar,
+  Camera,
+  CheckCircle2,
+  AlertCircle,
+  Trash2,
+  Save,
+} from "lucide-react";
 import Button from "../../components/Button.jsx";
+import Input from "../../components/Input.jsx";
 import LoadingState from "../../components/LoadingState.jsx";
 import ErrorState from "../../components/ErrorState.jsx";
-import { getPatientProfile, updatePatientProfile, uploadPatientPhoto } from "../../services/patientService.js";
+import {
+  getPatientProfile,
+  updatePatientProfile,
+  uploadPatientPhoto,
+} from "../../services/patientService.js";
 import { deleteMyAccount } from "../../services/authService.js";
+import { fadeInUp } from "../../components/animations/variants.js";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -46,7 +62,7 @@ export default function Profile() {
         address: data.address || "",
         photo_url: data.photo_url || "",
       });
-    } catch (err) {
+    } catch {
       setFetchError(true);
     } finally {
       setIsLoading(false);
@@ -132,15 +148,16 @@ export default function Profile() {
     }
   }
 
-  if (isLoading) return <LoadingState label="Loading profile..." />;
+  if (isLoading) return <LoadingState label="Loading your profile..." />;
+
   if (fetchError) {
     return (
       <div className="max-w-xl">
-        <h1 className="text-2xl font-semibold text-slate-900">Your profile</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Your Profile</h1>
         <div className="mt-6">
           <ErrorState
             title="Failed to load profile"
-            description="We encountered an issue fetching your details from the server."
+            description="We encountered an issue fetching your account details."
             onRetry={loadProfile}
           />
         </div>
@@ -148,41 +165,71 @@ export default function Profile() {
     );
   }
 
+  const initials = (profile.full_name || "Patient")
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
-    <div className="max-w-xl">
-      <h1 className="text-2xl font-semibold text-slate-900">Your profile</h1>
-      <p className="mt-1 text-sm text-slate-500">
-        Manage your personal information, profile photo, and account details.
-      </p>
+    <div className="space-y-6 max-w-2xl">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Your Profile</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Manage your personal information, profile photo, and security preferences.
+        </p>
+      </div>
 
       {saveSuccess && (
-        <div className="mt-4 rounded-md bg-emerald-50 p-3 text-sm text-emerald-800 border border-emerald-200">
-          {saveSuccess}
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 sm:text-sm"
+        >
+          <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+          <span>{saveSuccess}</span>
+        </motion.div>
       )}
 
       {saveError && (
-        <div className="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-700 border border-red-200">
-          {saveError}
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-700 sm:text-sm"
+        >
+          <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
+          <span>{saveError}</span>
+        </motion.div>
       )}
 
-      <Card className="mt-6">
-        {/* Profile Photo Upload */}
-        <div className="flex items-center gap-4 pb-6 border-b border-slate-100">
-          <div className="relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-full bg-clinic-100 border border-slate-200">
-            {profile.photo_url ? (
-              <img src={profile.photo_url} alt="Profile" className="h-full w-full object-cover" />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-xl font-bold text-clinic-700">
-                {profile.full_name?.charAt(0) || "P"}
-              </div>
-            )}
-          </div>
-          <div>
-            <label className="cursor-pointer inline-flex items-center px-3 py-1.5 border border-slate-300 rounded-md text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 transition-colors shadow-sm">
-              {isUploadingPhoto ? "Uploading..." : "Upload photo"}
+      {/* Main Glass Profile Card */}
+      <motion.div
+        initial="hidden"
+        animate="visible"
+        variants={fadeInUp}
+        className="rounded-3xl border border-white/60 bg-white/85 p-8 shadow-glass backdrop-blur-md"
+      >
+        {/* Photo Upload Section */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-6 pb-6 border-b border-slate-100">
+          <div className="relative h-20 w-20 flex-shrink-0">
+            <div className="h-20 w-20 overflow-hidden rounded-2xl bg-gradient-to-br from-clinic-100 to-clinic-200 ring-4 ring-clinic-50">
+              {profile.photo_url ? (
+                <img src={profile.photo_url} alt="Profile" className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-xl font-bold text-clinic-700">
+                  {initials}
+                </div>
+              )}
+            </div>
+            <label
+              htmlFor="photo-upload"
+              className="absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-clinic-600 text-white shadow-clinic hover:bg-clinic-700 transition-colors"
+              title="Change Photo"
+            >
+              <Camera className="h-3.5 w-3.5" />
               <input
+                id="photo-upload"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={handlePhotoChange}
@@ -190,51 +237,67 @@ export default function Profile() {
                 disabled={isUploadingPhoto}
               />
             </label>
-            <p className="text-xs text-slate-400 mt-1">JPG, PNG, or WEBP up to 5MB</p>
+          </div>
+
+          <div>
+            <h2 className="text-base font-bold text-slate-900">{profile.full_name || "Patient"}</h2>
+            <p className="text-xs text-slate-400 mt-0.5">JPG, PNG or WEBP up to 5MB</p>
             {photoError && <p className="text-xs text-red-600 mt-1">{photoError}</p>}
+            {isUploadingPhoto && <p className="text-xs text-clinic-600 mt-1 font-semibold">Uploading photo...</p>}
           </div>
         </div>
 
-        <form onSubmit={handleSave} className="mt-6 space-y-4">
-          <Input
-            id="fullName"
-            label="Full name"
-            required
-            value={profile.full_name}
-            onChange={updateField("full_name")}
-          />
-          <Input
-            id="email"
-            label="Email address"
-            type="email"
-            disabled
-            value={profile.email}
-            className="input-field bg-slate-100 text-slate-500 cursor-not-allowed"
-          />
-          <Input
-            id="phone"
-            label="Phone number"
-            type="tel"
-            value={profile.phone}
-            onChange={updateField("phone")}
-            placeholder="+1 (555) 000-0000"
-          />
-          <Input
-            id="dob"
-            label="Date of birth"
-            type="date"
-            value={profile.date_of_birth}
-            onChange={updateField("date_of_birth")}
-          />
+        {/* Profile Information Form */}
+        <form onSubmit={handleSave} className="mt-6 space-y-5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Input
+              id="fullName"
+              label="Full Name"
+              required
+              value={profile.full_name}
+              onChange={updateField("full_name")}
+              leftIcon={<User className="h-4 w-4" />}
+            />
+
+            <Input
+              id="email"
+              label="Email Address"
+              type="email"
+              disabled
+              value={profile.email}
+              leftIcon={<Mail className="h-4 w-4" />}
+              hint="Email address cannot be changed"
+            />
+
+            <Input
+              id="phone"
+              label="Phone Number"
+              type="tel"
+              value={profile.phone}
+              onChange={updateField("phone")}
+              placeholder="+1 (555) 000-0000"
+              leftIcon={<Phone className="h-4 w-4" />}
+            />
+
+            <Input
+              id="dob"
+              label="Date of Birth"
+              type="date"
+              value={profile.date_of_birth}
+              onChange={updateField("date_of_birth")}
+              leftIcon={<Calendar className="h-4 w-4" />}
+            />
+          </div>
+
           <div>
-            <label htmlFor="gender" className="mb-1.5 block text-sm font-medium text-slate-700">
+            <label htmlFor="gender" className="mb-2 block text-sm font-medium text-slate-700">
               Gender
             </label>
             <select
               id="gender"
               value={profile.gender}
               onChange={updateField("gender")}
-              className="input-field"
+              className="input-field cursor-pointer"
             >
               <option value="">Select gender</option>
               <option value="female">Female</option>
@@ -243,9 +306,10 @@ export default function Profile() {
               <option value="prefer_not_to_say">Prefer not to say</option>
             </select>
           </div>
+
           <div>
-            <label htmlFor="address" className="mb-1.5 block text-sm font-medium text-slate-700">
-              Residential address
+            <label htmlFor="address" className="mb-2 block text-sm font-medium text-slate-700">
+              Residential Address
             </label>
             <textarea
               id="address"
@@ -257,64 +321,83 @@ export default function Profile() {
             />
           </div>
 
-          <Button type="submit" variant="primary" disabled={isSaving}>
-            {isSaving ? "Saving..." : "Save changes"}
-          </Button>
+          <div className="pt-2">
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              loading={isSaving}
+              leftIcon={<Save className="h-4 w-4" />}
+            >
+              {isSaving ? "Saving profile..." : "Save Profile Changes"}
+            </Button>
+          </div>
         </form>
-      </Card>
+      </motion.div>
 
       {/* Danger Zone: Account Deletion */}
-      <Card className="mt-8 border border-red-200 bg-red-50/20">
-        <h3 className="text-base font-semibold text-red-800">Danger Zone</h3>
-        <p className="text-sm text-slate-500 mt-1">
-          Permanently delete your account and all associated appointment records. This action cannot be undone.
-        </p>
+      <motion.div
+        initial="hidden"
+        animate="visible"
+        variants={fadeInUp}
+        className="rounded-3xl border border-red-200 bg-red-50/30 p-6 backdrop-blur-md"
+      >
+        <div className="flex items-start gap-3">
+          <Trash2 className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
+          <div>
+            <h3 className="text-base font-bold text-red-900">Danger Zone</h3>
+            <p className="mt-1 text-xs text-slate-500 leading-relaxed sm:text-sm">
+              Permanently delete your patient account and all associated appointment history. This action cannot be reversed.
+            </p>
+          </div>
+        </div>
 
         {deleteError && (
-          <div className="mt-3 rounded-md bg-red-50 p-2 text-xs text-red-700 border border-red-200">
+          <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
             {deleteError}
           </div>
         )}
 
-        <div className="mt-4">
+        <div className="mt-4 pl-8">
           {!showDeleteConfirm ? (
-            <button
-              type="button"
+            <Button
+              variant="danger"
+              size="sm"
               onClick={() => setShowDeleteConfirm(true)}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors shadow-sm"
             >
               Delete My Account
-            </button>
+            </Button>
           ) : (
-            <div className="rounded-lg border border-red-300 bg-white p-4 space-y-3">
-              <p className="text-sm font-medium text-red-900">
-                Are you sure you want to permanently delete your account?
+            <div className="rounded-2xl border border-red-300 bg-white p-4 space-y-3 shadow-glass-sm">
+              <p className="text-xs font-bold text-red-900 sm:text-sm">
+                Confirm account deletion?
               </p>
-              <p className="text-xs text-slate-500">
-                All your profile information and appointments will be permanently removed.
+              <p className="text-xs text-slate-500 leading-relaxed">
+                All records, past appointments, and personal health data will be permanently wiped.
               </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
+              <div className="flex items-center gap-2 pt-1">
+                <Button
+                  variant="danger"
+                  size="sm"
                   disabled={isDeleting}
+                  loading={isDeleting}
                   onClick={handleDeleteAccount}
-                  className="px-3 py-1.5 bg-red-600 text-white rounded text-xs font-semibold hover:bg-red-700 disabled:opacity-50"
                 >
-                  {isDeleting ? "Deleting..." : "Yes, permanently delete"}
-                </button>
-                <button
-                  type="button"
+                  {isDeleting ? "Deleting..." : "Yes, Permanently Delete"}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
                   disabled={isDeleting}
                   onClick={() => setShowDeleteConfirm(false)}
-                  className="px-3 py-1.5 border border-slate-300 bg-white text-slate-700 rounded text-xs font-medium hover:bg-slate-50"
                 >
                   Cancel
-                </button>
+                </Button>
               </div>
             </div>
           )}
         </div>
-      </Card>
+      </motion.div>
     </div>
   );
 }

@@ -8,17 +8,24 @@ Endpoints:
   GET  /prescription-files/issued-by-me  — doctor sees all files they issued
 """
 
+import os
+import mimetypes
 import uuid
 
-from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, File, status
+from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, File, Query, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.database.database import get_db
+from app.auth.jwt_handler import decode_access_token
+from app.auth.dependencies import oauth2_scheme
 from app.auth.permissions import require_doctor, require_patient
 from app.models.patient import Patient
+from app.models.user import User
+from app.models.prescription_file import PatientPrescriptionFile
 from app.schemas.prescription_file import PrescriptionFileOut
 from app.services import prescription_file_service
-from app.utils.file_upload import save_prescription_file
+from app.utils.file_upload import save_prescription_file, UPLOAD_DIR
 
 router = APIRouter(prefix="/prescription-files", tags=["prescription-files"])
 
@@ -90,3 +97,65 @@ def get_issued_by_me(
 ):
     """Doctor retrieves all prescription files they have issued."""
     return prescription_file_service.get_doctor_issued(db, current_user.id)
+
+
+@router.get("/{file_id}/download")
+def download_prescription_file(
+    file_id: uuid.UUID,
+    token: str | None = Query(default=None),
+    header_token: str | None = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+):
+    """
+    Securely download or view an issued prescription file.
+    Access is restricted exclusively to the patient who received it or the doctor who issued it.
+    Supports Authorization header or query param token (for direct browser tab viewing).
+    """
+    active_token = header_token or token
+    if not active_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required to access prescription files.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    payload = decode_access_token(active_token)
+    if not payload or "sub" not in payload:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired authentication token.",
+        )
+
+    try:
+        user_id = uuid.UUID(payload["sub"])
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid user identifier.")
+
+    user = db.get(User, user_id)
+    if not user or not user.is_active:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User account is inactive or not found.")
+
+    rx = db.get(PatientPrescriptionFile, file_id)
+    if not rx:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Prescription file record not found.")
+
+    # Authorization check: only patient or doctor can access
+    if rx.patient_id != user.id and rx.doctor_id != user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not authorized to view or download this prescription file.",
+        )
+
+    # Locate file on disk
+    filename = os.path.basename(rx.file_url)
+    disk_path = os.path.join(UPLOAD_DIR, "prescriptions", filename)
+    if not os.path.exists(disk_path):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found on server disk.")
+
+    media_type = mimetypes.guess_type(rx.original_filename)[0] or "application/octet-stream"
+    return FileResponse(
+        path=disk_path,
+        media_type=media_type,
+        filename=rx.original_filename,
+        content_disposition_type="inline",
+    )

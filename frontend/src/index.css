@@ -1,3 +1,6 @@
+/* Premium Inter font weights */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -5,13 +8,16 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
     @apply bg-slate-50 text-slate-900 antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  /* Respect reduced-motion preferences for anyone with it set. */
+  /* Respect reduced-motion preferences */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -22,22 +28,138 @@
       scroll-behavior: auto !important;
     }
   }
+
+  /* Smooth scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-slate-200;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-slate-300;
+  }
 }
 
 @layer components {
+  /* ── Buttons ── */
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-lg bg-clinic-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-clinic-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clinic-600 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-clinic-600 px-5 py-2.5 text-sm font-semibold text-white shadow-clinic transition-all duration-200
+      hover:bg-clinic-700 hover:shadow-clinic-lg hover:-translate-y-px
+      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clinic-600
+      active:translate-y-0 active:shadow-clinic
+      disabled:opacity-50 disabled:cursor-not-allowed disabled:translate-y-0 disabled:shadow-none;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-lg border border-clinic-600 px-5 py-2.5 text-sm font-medium text-clinic-700 transition-colors hover:bg-clinic-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clinic-600;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-clinic-200 bg-white px-5 py-2.5 text-sm font-semibold text-clinic-700 shadow-glass-sm transition-all duration-200
+      hover:border-clinic-300 hover:bg-clinic-50 hover:-translate-y-px hover:shadow-glass
+      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clinic-600
+      active:translate-y-0
+      disabled:opacity-50 disabled:cursor-not-allowed disabled:translate-y-0;
   }
 
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-slate-600 transition-all duration-200
+      hover:bg-slate-100 hover:text-slate-900
+      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200
+      hover:bg-red-700 hover:-translate-y-px
+      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600
+      disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  /* ── Cards ── */
   .card {
-    @apply rounded-xl2 border border-slate-200 bg-white p-6 shadow-sm;
+    @apply rounded-2xl border border-slate-200/80 bg-white p-6 shadow-glass-sm transition-shadow duration-200;
   }
 
+  .card-glass {
+    @apply rounded-2xl border border-white/20 bg-white/70 p-6 shadow-glass backdrop-blur-sm;
+  }
+
+  .card-hover {
+    @apply card cursor-pointer hover:shadow-glass hover:-translate-y-0.5 transition-all duration-200;
+  }
+
+  /* ── Inputs ── */
   .input-field {
-    @apply w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-clinic-500 focus:outline-none focus:ring-1 focus:ring-clinic-500;
+    @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900
+      placeholder:text-slate-400
+      shadow-glass-sm
+      transition-all duration-150
+      focus:border-clinic-400 focus:outline-none focus:ring-2 focus:ring-clinic-400/20
+      hover:border-slate-300;
+  }
+
+  .input-error {
+    @apply border-red-400 focus:border-red-500 focus:ring-red-400/20;
+  }
+
+  /* ── Glass panels ── */
+  .glass-panel {
+    @apply rounded-2xl border border-white/30 bg-white/60 shadow-glass backdrop-blur-md;
+  }
+
+  .glass-nav {
+    @apply border-b border-white/20 bg-white/80 shadow-glass-sm backdrop-blur-md;
+  }
+
+  /* ── Section styles ── */
+  .section-container {
+    @apply mx-auto max-w-6xl px-4 sm:px-6;
+  }
+
+  .section-title {
+    @apply text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl;
+  }
+
+  .section-subtitle {
+    @apply mt-4 text-lg text-slate-500 leading-relaxed;
+  }
+
+  /* ── Badge styles ── */
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold;
+  }
+
+  /* ── Sidebar nav link ── */
+  .nav-link {
+    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150;
+  }
+
+  .nav-link-active {
+    @apply bg-clinic-600 text-white shadow-clinic;
+  }
+
+  .nav-link-inactive {
+    @apply text-slate-500 hover:bg-slate-100 hover:text-slate-900;
+  }
+
+  /* ── Skeleton loader ── */
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-slate-200;
+  }
+
+  /* ── Stats card ── */
+  .stat-card {
+    @apply card relative overflow-hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    @apply absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-300;
+    background: linear-gradient(135deg, rgba(28,127,114,0.03) 0%, transparent 100%);
+  }
+
+  .stat-card:hover::before {
+    @apply opacity-100;
   }
 }

@@ -1,11 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Search, Filter, Calendar as CalendarIcon, ArrowUpDown, Stethoscope } from "lucide-react";
 import DoctorCard from "../../components/DoctorCard.jsx";
 import LoadingState from "../../components/LoadingState.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
 import ErrorState from "../../components/ErrorState.jsx";
 import Input from "../../components/Input.jsx";
 import { searchDoctors } from "../../services/doctorService.js";
+import { fadeInUp, staggerFast } from "../../components/animations/variants.js";
 
 const DAYS = [
   { value: "", label: "Any day" },
@@ -18,9 +21,6 @@ const DAYS = [
   { value: "6", label: "Sunday" },
 ];
 
-/**
- * Public doctor directory with database-backed search and specialization filtering.
- */
 export default function Doctors() {
   const navigate = useNavigate();
   const [doctors, setDoctors] = useState([]);
@@ -28,9 +28,9 @@ export default function Doctors() {
   const [specialization, setSpecialization] = useState("");
   const [sortBy, setSortBy] = useState("");
   const [availableDay, setAvailableDay] = useState("");
-  const [status, setStatus] = useState("loading"); // loading | success | empty | error
+  const [status, setStatus] = useState("loading");
 
-  const fetchDoctors = async () => {
+  const fetchDoctors = useCallback(async () => {
     setStatus("loading");
     try {
       const params = {};
@@ -42,10 +42,10 @@ export default function Doctors() {
       const data = await searchDoctors(params);
       setDoctors(data || []);
       setStatus((data || []).length ? "success" : "empty");
-    } catch (err) {
+    } catch {
       setStatus("error");
     }
-  };
+  }, [query, specialization, sortBy, availableDay]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -53,93 +53,147 @@ export default function Doctors() {
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [query, specialization, sortBy, availableDay]);
+  }, [fetchDoctors]);
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-      <h1 className="text-2xl font-semibold text-slate-900">Find a doctor</h1>
-      <p className="mt-2 max-w-xl text-sm text-slate-600">
-        Browse qualified doctors, search by name, or filter by medical specialization and schedule.
-      </p>
+    <div className="min-h-screen bg-slate-50 py-12 sm:py-16">
+      <div className="section-container">
+        {/* Header */}
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-clinic-200 bg-clinic-50 px-3.5 py-1 text-xs font-semibold text-clinic-700">
+            <Stethoscope className="h-3.5 w-3.5" />
+            Medical Directory
+          </span>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+            Find the right doctor for your care
+          </h1>
+          <p className="mt-4 text-base text-slate-600 leading-relaxed">
+            Browse certified physicians, search by clinical discipline or availability, and schedule your appointment online.
+          </p>
+        </div>
 
-      {/* Search & Filter Controls */}
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 max-w-4xl">
-        <div>
-          <label className="block text-xs font-medium text-slate-500 mb-1">Search Name</label>
-          <Input
-            id="doctor-search"
-            placeholder="Dr. John..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+        {/* Filter Glass Panel */}
+        <div className="mt-10 rounded-3xl border border-white/60 bg-white/80 p-6 shadow-glass backdrop-blur-md">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label htmlFor="doctor-search" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                Doctor Name
+              </label>
+              <Input
+                id="doctor-search"
+                placeholder="Search Dr. Name..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                leftIcon={<Search className="h-4 w-4" />}
+              />
+            </div>
+            <div>
+              <label htmlFor="doctor-specialization" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                Specialization
+              </label>
+              <Input
+                id="doctor-specialization"
+                placeholder="Cardiology, Dermatology..."
+                value={specialization}
+                onChange={(e) => setSpecialization(e.target.value)}
+                leftIcon={<Filter className="h-4 w-4" />}
+              />
+            </div>
+            <div>
+              <label htmlFor="doctor-sort" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                Sort Experience
+              </label>
+              <div className="relative">
+                <select
+                  id="doctor-sort"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="input-field cursor-pointer"
+                >
+                  <option value="">Default order</option>
+                  <option value="experience_desc">Experience: High to Low</option>
+                  <option value="experience_asc">Experience: Low to High</option>
+                  <option value="name_asc">Name: A to Z</option>
+                  <option value="name_desc">Name: Z to A</option>
+                </select>
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400">
+                  <ArrowUpDown className="h-4 w-4" />
+                </div>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="doctor-day" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                Weekly Schedule
+              </label>
+              <div className="relative">
+                <select
+                  id="doctor-day"
+                  value={availableDay}
+                  onChange={(e) => setAvailableDay(e.target.value)}
+                  className="input-field cursor-pointer"
+                >
+                  {DAYS.map((d) => (
+                    <option key={d.label} value={d.value}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400">
+                  <CalendarIcon className="h-4 w-4" />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div>
-          <label className="block text-xs font-medium text-slate-500 mb-1">Specialization</label>
-          <Input
-            id="doctor-specialization"
-            placeholder="Cardiology, Dermatology..."
-            value={specialization}
-            onChange={(e) => setSpecialization(e.target.value)}
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-slate-500 mb-1">Sort By</label>
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm focus:border-clinic-500 focus:outline-none focus:ring-1 focus:ring-clinic-500"
-          >
-            <option value="">Default order</option>
-            <option value="experience_desc">Experience: High to Low</option>
-            <option value="experience_asc">Experience: Low to High</option>
-            <option value="name_asc">Name: A to Z</option>
-            <option value="name_desc">Name: Z to A</option>
-          </select>
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-slate-500 mb-1">Available Day</label>
-          <select
-            value={availableDay}
-            onChange={(e) => setAvailableDay(e.target.value)}
-            className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm focus:border-clinic-500 focus:outline-none focus:ring-1 focus:ring-clinic-500"
-          >
-            {DAYS.map((d) => (
-              <option key={d.label} value={d.value}>
-                {d.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
 
-      <div className="mt-8 space-y-4">
-        {status === "loading" && <LoadingState label="Loading doctors..." />}
-        {status === "error" && (
-          <ErrorState
-            title="Failed to load doctors"
-            description="We couldn't retrieve the doctor directory from the server. Please try again."
-            onRetry={fetchDoctors}
-          />
-        )}
-        {status === "empty" && (
-          <EmptyState
-            title="No doctors found"
-            description={
-              query || specialization || availableDay !== ""
-                ? "No doctors matched your search criteria. Try adjusting name, specialty, or day."
-                : "No active doctor profiles are registered in the clinic directory yet."
-            }
-          />
-        )}
-        {status === "success" &&
-          doctors.map((doctor) => (
-            <DoctorCard
-              key={doctor.id}
-              doctor={doctor}
-              onViewProfile={() => navigate(`/doctors/${doctor.id}`)}
+        {/* Directory Results */}
+        <div className="mt-8 space-y-4">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-sm font-semibold text-slate-700">
+              {status === "success" ? `${doctors.length} Doctors Available` : "Directory"}
+            </h2>
+          </div>
+
+          {status === "loading" && <LoadingState label="Searching verified doctors..." />}
+
+          {status === "error" && (
+            <ErrorState
+              title="Failed to load doctors"
+              description="We couldn't retrieve the doctor directory from the server. Please check your connection."
+              onRetry={fetchDoctors}
             />
-          ))}
+          )}
+
+          {status === "empty" && (
+            <EmptyState
+              title="No doctors matched your criteria"
+              description={
+                query || specialization || availableDay !== ""
+                  ? "Try loosening your search terms or clearing day filters to see more medical practitioners."
+                  : "No registered doctor profiles are currently available in the clinic."
+              }
+            />
+          )}
+
+          {status === "success" && (
+            <motion.div
+              initial="hidden"
+              animate="visible"
+              variants={staggerFast}
+              className="space-y-3"
+            >
+              {doctors.map((doctor) => (
+                <motion.div key={doctor.id} variants={fadeInUp}>
+                  <DoctorCard
+                    doctor={doctor}
+                    onViewProfile={() => navigate(`/doctors/${doctor.id}`)}
+                  />
+                </motion.div>
+              ))}
+            </motion.div>
+          )}
+        </div>
       </div>
-    </section>
+    </div>
   );
 }

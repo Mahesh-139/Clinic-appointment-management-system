@@ -1,9 +1,21 @@
 import React, { useEffect, useState } from "react";
-import Card from "../../components/Card.jsx";
-import Input from "../../components/Input.jsx";
+import { motion } from "framer-motion";
+import {
+  Clock,
+  Calendar,
+  Coffee,
+  CalendarX,
+  CheckCircle2,
+  AlertCircle,
+  Plus,
+  Trash2,
+  Save,
+} from "lucide-react";
 import Button from "../../components/Button.jsx";
+import Input from "../../components/Input.jsx";
 import LoadingState from "../../components/LoadingState.jsx";
 import { getAvailability, setAvailability } from "../../services/doctorService.js";
+import { fadeInUp } from "../../components/animations/variants.js";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const DAY_INDEX_MAP = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
@@ -44,9 +56,7 @@ export default function AvailabilityManagement() {
           setUnavailableDates(data.unavailable_dates);
         }
       })
-      .catch(() => {
-        // Fall back to defaults
-      })
+      .catch(() => {})
       .finally(() => {
         if (isMounted) setIsLoading(false);
       });
@@ -106,94 +116,141 @@ export default function AvailabilityManagement() {
     }
   }
 
-  if (isLoading) return <LoadingState label="Loading availability..." />;
+  if (isLoading) return <LoadingState label="Loading physician availability..." />;
 
   return (
-    <div className="max-w-2xl">
-      <h1 className="text-2xl font-semibold text-slate-900">Availability</h1>
-      <p className="mt-1 text-sm text-slate-500">
-        Patients can only book within these hours, outside breaks, and on working days.
-      </p>
+    <div className="space-y-6 max-w-2xl">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Availability Management</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Configure active clinic days, daily shifts, rest breaks, and blocked personal leave dates.
+        </p>
+      </div>
 
       {saveSuccess && (
-        <div className="mt-4 rounded-md bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-800">
-          {saveSuccess}
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 sm:text-sm"
+        >
+          <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+          <span>{saveSuccess}</span>
+        </motion.div>
       )}
 
       {saveError && (
-        <div className="mt-4 rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-700">
-          {saveError}
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-700 sm:text-sm"
+        >
+          <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
+          <span>{saveError}</span>
+        </motion.div>
       )}
 
-      <Card className="mt-6 space-y-6">
+      {/* Main Form */}
+      <motion.div
+        initial="hidden"
+        animate="visible"
+        variants={fadeInUp}
+        className="rounded-3xl border border-white/60 bg-white/85 p-8 shadow-glass backdrop-blur-md space-y-7"
+      >
+        {/* Working Days */}
         <div>
-          <p className="mb-2 text-sm font-medium text-slate-700">Working days</p>
+          <label className="mb-2.5 flex items-center gap-2 text-sm font-bold text-slate-800">
+            <Calendar className="h-4 w-4 text-clinic-600" />
+            Working Days of Week
+          </label>
           <div className="flex flex-wrap gap-2">
-            {WEEKDAYS.map((day) => (
-              <button
-                key={day}
-                type="button"
-                onClick={() => toggleDay(day)}
-                className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
-                  workingDays.includes(day)
-                    ? "border-clinic-600 bg-clinic-50 text-clinic-700 font-semibold"
-                    : "border-slate-200 text-slate-500"
-                }`}
-              >
-                {day}
-              </button>
-            ))}
+            {WEEKDAYS.map((day) => {
+              const isSelected = workingDays.includes(day);
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  onClick={() => toggleDay(day)}
+                  className={`rounded-xl px-4 py-2 text-xs font-bold transition-all duration-150 sm:text-sm ${
+                    isSelected
+                      ? "border border-clinic-600 bg-clinic-600 text-white shadow-clinic"
+                      : "border border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300"
+                  }`}
+                >
+                  {day}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        {/* Operating Hours */}
+        <div className="border-t border-slate-100 pt-5">
+          <label className="mb-2.5 flex items-center gap-2 text-sm font-bold text-slate-800">
+            <Clock className="h-4 w-4 text-clinic-600" />
+            Daily Working Hours
+          </label>
+          <div className="grid grid-cols-2 gap-4">
+            <Input
+              id="startTime"
+              label="Shift Start"
+              type="time"
+              value={startTime}
+              onChange={(e) => setStartTime(e.target.value)}
+            />
+            <Input
+              id="endTime"
+              label="Shift End"
+              type="time"
+              value={endTime}
+              onChange={(e) => setEndTime(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {/* Break Hours */}
+        <div className="border-t border-slate-100 pt-5">
+          <label className="mb-2.5 flex items-center gap-2 text-sm font-bold text-slate-800">
+            <Coffee className="h-4 w-4 text-clinic-600" />
+            Rest / Lunch Break
+          </label>
+          <div className="grid grid-cols-2 gap-4">
+            <Input
+              id="breakStart"
+              label="Break Begins"
+              type="time"
+              value={breakStart}
+              onChange={(e) => setBreakStart(e.target.value)}
+            />
+            <Input
+              id="breakEnd"
+              label="Break Ends"
+              type="time"
+              value={breakEnd}
+              onChange={(e) => setBreakEnd(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {/* Consultation Duration */}
+        <div className="border-t border-slate-100 pt-5">
           <Input
-            id="startTime"
-            label="Working hours start"
-            type="time"
-            value={startTime}
-            onChange={(e) => setStartTime(e.target.value)}
-          />
-          <Input
-            id="endTime"
-            label="Working hours end"
-            type="time"
-            value={endTime}
-            onChange={(e) => setEndTime(e.target.value)}
+            id="slotDuration"
+            label="Default Appointment Duration (Minutes)"
+            type="number"
+            min="10"
+            max="240"
+            value={slotDuration}
+            onChange={(e) => setSlotDuration(e.target.value)}
+            hint="Defines the standard time interval for each generated booking slot."
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <Input
-            id="breakStart"
-            label="Break start"
-            type="time"
-            value={breakStart}
-            onChange={(e) => setBreakStart(e.target.value)}
-          />
-          <Input
-            id="breakEnd"
-            label="Break end"
-            type="time"
-            value={breakEnd}
-            onChange={(e) => setBreakEnd(e.target.value)}
-          />
-        </div>
-
-        <Input
-          id="slotDuration"
-          label="Appointment duration (minutes)"
-          type="number"
-          min="10"
-          max="240"
-          value={slotDuration}
-          onChange={(e) => setSlotDuration(e.target.value)}
-        />
-
-        <div>
-          <p className="mb-2 text-sm font-medium text-slate-700">Unavailable dates</p>
+        {/* Blocked / Unavailable Dates */}
+        <div className="border-t border-slate-100 pt-5">
+          <label className="mb-2.5 flex items-center gap-2 text-sm font-bold text-slate-800">
+            <CalendarX className="h-4 w-4 text-clinic-600" />
+            Blocked Leave &amp; Holidays
+          </label>
           <div className="flex gap-2">
             <Input
               id="newUnavailableDate"
@@ -201,32 +258,54 @@ export default function AvailabilityManagement() {
               value={newUnavailableDate}
               onChange={(e) => setNewUnavailableDate(e.target.value)}
             />
-            <Button type="button" variant="secondary" onClick={addUnavailableDate}>
-              Add
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              leftIcon={<Plus className="h-4 w-4" />}
+              onClick={addUnavailableDate}
+            >
+              Add Date
             </Button>
           </div>
+
           {unavailableDates.length > 0 && (
-            <ul className="mt-3 space-y-1.5">
+            <div className="mt-3 flex flex-wrap gap-2">
               {unavailableDates.map((date) => (
-                <li key={date} className="flex items-center justify-between text-sm text-slate-600 bg-slate-50 px-3 py-1.5 rounded-md">
+                <span
+                  key={date}
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700"
+                >
                   <span>{date}</span>
                   <button
                     type="button"
                     onClick={() => removeUnavailableDate(date)}
-                    className="text-xs font-medium text-red-600 hover:underline"
+                    className="text-slate-400 hover:text-red-600"
+                    title="Remove date"
                   >
-                    Remove
+                    <Trash2 className="h-3.5 w-3.5" />
                   </button>
-                </li>
+                </span>
               ))}
-            </ul>
+            </div>
           )}
         </div>
 
-        <Button variant="primary" onClick={handleSave} disabled={isSaving}>
-          {isSaving ? "Saving..." : "Save availability"}
-        </Button>
-      </Card>
+        {/* Save */}
+        <div className="pt-2">
+          <Button
+            variant="primary"
+            size="lg"
+            className="w-full justify-center"
+            onClick={handleSave}
+            disabled={isSaving}
+            loading={isSaving}
+            leftIcon={<Save className="h-4 w-4" />}
+          >
+            {isSaving ? "Saving changes..." : "Save Availability Schedule"}
+          </Button>
+        </div>
+      </motion.div>
     </div>
   );
 }

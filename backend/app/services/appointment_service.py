@@ -165,14 +165,33 @@ def update_status(db: Session, appointment: Appointment, new_status: Appointment
 # is why every read here goes through to_out_dict rather than returning
 # the ORM object directly to a schema that doesn't know about roles.
 
-def to_out_dict(db: Session, appointment: Appointment, viewer_role: str) -> dict:
+def _build_user_cache(db: Session, user_ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
+    if not user_ids:
+        return {}
+    users = db.query(User.id, User.full_name).filter(User.id.in_(user_ids)).all()
+    return {u[0]: u[1] for u in users}
+
+
+def to_out_dict(
+    db: Session,
+    appointment: Appointment,
+    viewer_role: str,
+    user_cache: dict[uuid.UUID, str] | None = None,
+) -> dict:
     counterpart_user_id = appointment.doctor_id if viewer_role == "patient" else appointment.patient_id
-    counterpart_user = db.get(User, counterpart_user_id)
+    if user_cache is not None and counterpart_user_id in user_cache:
+        counterpart_name = user_cache[counterpart_user_id]
+    else:
+        counterpart_user = db.get(User, counterpart_user_id)
+        counterpart_name = counterpart_user.full_name if counterpart_user else "Unknown"
+        if user_cache is not None:
+            user_cache[counterpart_user_id] = counterpart_name
+
     return {
         "id": appointment.id,
         "patient_id": appointment.patient_id,
         "doctor_id": appointment.doctor_id,
-        "counterpart_name": counterpart_user.full_name if counterpart_user else "Unknown",
+        "counterpart_name": counterpart_name,
         "date": appointment.appointment_date,
         "time": appointment.start_time,
         "status": appointment.status,
@@ -212,7 +231,9 @@ def list_for_patient(db: Session, patient_id: uuid.UUID, scope: str | None) -> l
 
     query = query.order_by(Appointment.appointment_date.desc(), Appointment.start_time.desc())
     appointments = list(db.execute(query).scalars())
-    return [to_out_dict(db, appt, "patient") for appt in appointments]
+    doctor_ids = {appt.doctor_id for appt in appointments}
+    user_cache = _build_user_cache(db, doctor_ids)
+    return [to_out_dict(db, appt, "patient", user_cache) for appt in appointments]
 
 
 def list_for_doctor(db: Session, doctor_id: uuid.UUID, scope: str | None) -> list[dict]:
@@ -235,7 +256,9 @@ def list_for_doctor(db: Session, doctor_id: uuid.UUID, scope: str | None) -> lis
 
     query = query.order_by(Appointment.appointment_date.asc(), Appointment.start_time.asc())
     appointments = list(db.execute(query).scalars())
-    return [to_out_dict(db, appt, "doctor") for appt in appointments]
+    patient_ids = {appt.patient_id for appt in appointments}
+    user_cache = _build_user_cache(db, patient_ids)
+    return [to_out_dict(db, appt, "doctor", user_cache) for appt in appointments]
 
 
 def list_history_for_doctor_patient(
@@ -249,4 +272,6 @@ def list_history_for_doctor_patient(
         .order_by(Appointment.appointment_date.desc())
     )
     appointments = list(db.execute(query).scalars())
-    return [to_out_dict(db, appt, "doctor") for appt in appointments]
+    patient_ids = {appt.patient_id for appt in appointments}
+    user_cache = _build_user_cache(db, patient_ids)
+    return [to_out_dict(db, appt, "doctor", user_cache) for appt in appointments]

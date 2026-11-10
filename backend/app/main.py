@@ -52,12 +52,43 @@ async def lifespan(app: FastAPI):
     yield
 
 
+import os
+import logging
+from fastapi import Request
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+from app.database.database import engine
+
+logger = logging.getLogger("clinic_system")
+
 app = FastAPI(
     title=settings.app_name,
-    description="Phase 2 API for the Clinic Appointment Management System.",
-    version="0.2.0",
+    description="Phase 4 Production-Ready API for the Clinic Appointment Management System.",
+    version="0.4.0",
     lifespan=lifespan,
 )
+
+# Security headers middleware
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
+# Global exception handler to prevent leaking internal traces
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error(f"Unhandled error processing {request.method} {request.url.path}: {exc}", exc_info=True)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An internal server error occurred. Please try again later."},
+    )
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -67,12 +98,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-import os
-from fastapi.staticfiles import StaticFiles
-
 uploads_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "uploads"))
 os.makedirs(os.path.join(uploads_dir, "profiles"), exist_ok=True)
 os.makedirs(os.path.join(uploads_dir, "prescriptions"), exist_ok=True)
+
+# Mount both /uploads and /api/uploads for flexible frontend compatibility
+app.mount("/api/uploads", StaticFiles(directory=uploads_dir), name="api_uploads")
 app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
 
 api_prefix = "/api"
@@ -94,7 +125,14 @@ def root():
 
 @app.get("/api/health", tags=["health"])
 def health_check():
-    # Deliberately does not touch the database — this only confirms the
-    # API process itself is up. A DB-aware check can be added once Phase 4
-    # migrations are in place.
-    return {"status": "ok"}
+    db_status = "connected"
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception as e:
+        logger.error(f"Health check DB ping failed: {e}")
+        return JSONResponse(
+            status_code=503,
+            content={"status": "degraded", "database": "disconnected", "service": settings.app_name},
+        )
+    return {"status": "ok", "database": db_status, "service": settings.app_name}

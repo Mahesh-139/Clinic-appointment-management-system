@@ -1,16 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Calendar, Clock, CheckCircle2, XCircle } from "lucide-react";
 import AppointmentCard from "../../components/AppointmentCard.jsx";
 import LoadingState from "../../components/LoadingState.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
 import ErrorState from "../../components/ErrorState.jsx";
 import { getDoctorAppointments } from "../../services/doctorService.js";
+import { fadeInUp, staggerFast } from "../../components/animations/variants.js";
 
 const TABS = [
-  { key: "today", label: "Today" },
-  { key: "upcoming", label: "Upcoming" },
-  { key: "completed", label: "Completed" },
-  { key: "cancelled", label: "Cancelled" },
+  { key: "today", label: "Today's Schedule", icon: Calendar },
+  { key: "upcoming", label: "Upcoming Visits", icon: Clock },
+  { key: "completed", label: "Completed", icon: CheckCircle2 },
+  { key: "cancelled", label: "Cancelled", icon: XCircle },
 ];
 
 export default function Appointments() {
@@ -35,39 +38,81 @@ export default function Appointments() {
   }, [tab]);
 
   return (
-    <div>
-      <h1 className="text-2xl font-semibold text-slate-900">Appointments</h1>
-
-      <div className="mt-4 flex flex-wrap gap-2 border-b border-slate-200">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
-              tab === t.key
-                ? "border-clinic-600 text-clinic-700"
-                : "border-transparent text-slate-500 hover:text-slate-700"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+    <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Patient Appointments</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Manage your daily clinic calendar, view upcoming consults, and review past visits.
+        </p>
       </div>
 
-      <div className="mt-6 space-y-3">
-        {status === "loading" && <LoadingState />}
-        {status === "error" && <ErrorState onRetry={() => setTab((t) => t)} />}
-        {status === "empty" && (
-          <EmptyState title={`No ${tab} appointments`} description="Check back later." />
+      {/* Glass Pill Tabs */}
+      <div className="inline-flex flex-wrap rounded-2xl border border-white/60 bg-white/70 p-1.5 shadow-glass-sm backdrop-blur-md">
+        {TABS.map((t) => {
+          const Icon = t.icon;
+          const isActive = tab === t.key;
+          return (
+            <button
+              key={t.key}
+              onClick={() => setTab(t.key)}
+              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all duration-150 sm:text-sm ${
+                isActive
+                  ? "bg-clinic-600 text-white shadow-clinic"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Appointments List */}
+      <div className="space-y-3">
+        {status === "loading" && <LoadingState label="Loading patient appointments..." />}
+
+        {status === "error" && (
+          <ErrorState
+            title="Failed to load appointments"
+            description="We were unable to retrieve your appointment roster. Please try again."
+            onRetry={() => setTab((t) => t)}
+          />
         )}
-        {status === "success" &&
-          appointments.map((appt) => (
-            <AppointmentCard
-              key={appt.id}
-              appointment={appt}
-              onClick={() => navigate(`/doctor/appointments/${appt.id}`)}
-            />
-          ))}
+
+        {status === "empty" && (
+          <EmptyState
+            title={`No ${tab} appointments`}
+            description={
+              tab === "today"
+                ? "You have no appointments scheduled for today."
+                : tab === "upcoming"
+                ? "No future patient visits are scheduled."
+                : tab === "completed"
+                ? "Completed appointment histories will appear here."
+                : "No cancelled appointments recorded."
+            }
+          />
+        )}
+
+        {status === "success" && (
+          <motion.div
+            initial="hidden"
+            animate="visible"
+            variants={staggerFast}
+            className="space-y-3"
+          >
+            {appointments.map((appt) => (
+              <motion.div key={appt.id} variants={fadeInUp}>
+                <AppointmentCard
+                  appointment={appt}
+                  onClick={() => navigate(`/doctor/appointments/${appt.id}`)}
+                />
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
       </div>
     </div>
   );

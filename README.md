@@ -1,204 +1,365 @@
 # Clinic Appointment Management System
 
-A full-stack clinic appointment management application — **Phase 1: complete
-project skeleton**. This establishes the entire folder architecture, page
-structure, routing, component structure, backend architecture, database
-architecture, authentication architecture, and API architecture described in
-the project brief. It is intentionally not yet wired to a running database or
-fully styled — that's Phases 2–12.
+A production-ready full-stack healthcare appointment scheduling and clinic management application. Built with **React**, **FastAPI**, **PostgreSQL**, and **SQLAlchemy**, featuring automated double-booking prevention, role-based access control, secure medical records & prescription management, in-app notifications, and comprehensive test coverage.
 
-## Tech stack
+---
 
-| Layer          | Technology                                              |
-|----------------|----------------------------------------------------------|
-| Frontend       | React (JavaScript), React Router, Tailwind CSS, Framer Motion, Vite |
-| Backend        | Python, FastAPI, Pydantic, SQLAlchemy                    |
-| Database       | PostgreSQL                                                |
-| Auth           | JWT, bcrypt password hashing, role-based authorization    |
+## 1. Project Overview
 
-Only two user roles exist: **Patient** and **Doctor**. There is no admin,
-staff, or receptionist role anywhere in this system.
+The Clinic Appointment Management System provides seamless end-to-end digital operations for patients and healthcare providers. It eliminates scheduling conflicts at both application and database layers, enforces strict medical confidentiality and ownership permissions, and provides intuitive dashboards for patients and doctors.
 
-## Project structure
+### Key Roles
+- **Patient**: Searches doctors, books and reschedules appointments, reviews consultations, accesses medical history, downloads doctor-issued prescriptions, and manages their personal profile.
+- **Doctor**: Manages weekly consultation schedules and unavailable dates, views upcoming and past visits, completes patient consultations, records symptoms/diagnosis/treatment notes, uploads prescription documents (PDF/images), and accesses shared patient medical history.
+- **Admin Verification**: Doctor registrations require valid clinic admin credentials for authorization.
+
+---
+
+## 2. Main Features
+
+### Authentication & Authorization
+- **Role-Based Access Control**: Strict segregation between patient and doctor portals (`ProtectedRoute` on frontend, `require_patient`/`require_doctor` on backend).
+- **JWT Authentication**: Stateless HS256 tokens with configurable expiration, secure password hashing using `bcrypt`.
+- **Session Restoration & Auto-Logout**: Automatic session validation on refresh; clean token eviction on unauthorized requests.
+- **Self-Service Account Deletion**: Cascading deletion that removes dependent profiles, bookings, consultations, and notifications cleanly.
+
+### Patient Capabilities
+- **Doctor Discovery**: Full search by name, specialization filtering, experience sorting, and day-of-week availability filtering.
+- **Appointment Booking**: Real-time slot calculation based on doctors' working schedules, break times, and existing bookings.
+- **Rescheduling & Cancellation**: Permitted while in `BOOKED` or `CONFIRMED` states.
+- **Medical Records**: Full chronological consultation history with symptoms, diagnoses, treatment plans, and doctor follow-up dates.
+- **Prescriptions**: Direct access and secure streaming/download of doctor-uploaded prescription files.
+- **Notifications**: Instant alerts when appointments are confirmed, rescheduled, or cancelled, or when a new prescription is issued.
+
+### Doctor Capabilities
+- **Schedule Configuration**: Weekly recurring working hours with customizable slot durations (15m, 30m, 45m, 60m), daily break periods, and custom unavailable/vacation dates.
+- **Appointment Management**: Single-click status progression (`BOOKED` → `CONFIRMED` → `IN_CONSULTATION` → `COMPLETED` / `CANCELLED`).
+- **Consultation Recording**: Structured input of symptoms, diagnosis, treatment, and follow-up timeline attached to the visit.
+- **Prescription Upload**: Secure upload of medical prescription documents (PDF, JPG, PNG, WEBP) with automatic patient notification.
+- **Patient History Access**: Confidential lookup of past visits and medical records restricted strictly to patients with whom the doctor has shared appointments.
+
+---
+
+## 3. Technology Stack
+
+| Layer | Technology | Description |
+|---|---|---|
+| **Frontend** | React 18, React Router v6 | Single-Page Application with code splitting |
+| **Styling** | Tailwind CSS v3 | Custom clinical theme, responsive utility styling |
+| **Animation** | Framer Motion | Page transitions, subtle modal animations |
+| **Build Tool** | Vite v5 | Fast HMR dev server and optimized rollup production bundles |
+| **Backend** | Python 3.11+, FastAPI | High-performance asynchronous REST API |
+| **ORM** | SQLAlchemy 2.0 (Mapped/Declarative) | Database interaction and connection pooling |
+| **Validation** | Pydantic v2 | Contract schemas, request validation, serialization |
+| **Database** | PostgreSQL | Relational storage with partial unique indices & cascade constraints |
+| **Migrations** | Alembic | Version-controlled database schema migrations |
+| **Testing** | Pytest, HTTPX, TestClient | Automated unit and integration testing suite |
+
+---
+
+## 4. System Architecture
 
 ```
 clinic-appointment-management-system/
-├── frontend/                  # React + Vite app
-│   └── src/
-│       ├── components/        # Reusable UI (Button, Card, Modal, DoctorCard, ...)
-│       ├── layouts/           # PublicLayout, PatientLayout, DoctorLayout
-│       ├── pages/
-│       │   ├── public/        # Home, About, Services, Doctors, Contact, Login, Register
-│       │   ├── patient/       # Dashboard, Find Doctors, Booking, Appointments, Records, ...
-│       │   └── doctor/        # Dashboard, Availability, Appointments, Consultation, ...
-│       ├── services/          # API client + one file per resource
-│       ├── context/           # AuthContext (role + token)
-│       ├── hooks/             # useAuth
-│       └── utils/             # constants, validators
-│
-├── backend/                   # FastAPI app
+├── backend/
 │   ├── app/
-│   │   ├── main.py            # App entry point, CORS, router registration
-│   │   ├── database/          # Engine, session, declarative base
-│   │   ├── models/            # SQLAlchemy models (one file per entity)
-│   │   ├── schemas/           # Pydantic request/response contracts
-│   │   ├── routers/           # One router per resource, mounted under /api
-│   │   ├── services/          # Business logic (booking, availability, auth, ...)
-│   │   ├── auth/               # JWT, password hashing, role dependencies
-│   │   └── utils/config.py    # Environment-driven settings
-│   ├── migrations/            # Alembic migration environment
-│   ├── alembic.ini
-│   └── requirements.txt
-│
-├── .env.example
-├── .gitignore
-└── README.md
+│   │   ├── auth/              # JWT tokens, bcrypt hashing, dependencies & permissions
+│   │   ├── database/          # Database engine, connection pooling, Base model
+│   │   ├── models/            # SQLAlchemy ORM models (User, Patient, Doctor, Appointment, etc.)
+│   │   ├── schemas/           # Pydantic request and response contracts
+│   │   ├── routers/           # REST API endpoints mounted under /api
+│   │   ├── services/          # Business logic, conflict resolution, notifications
+│   │   ├── utils/             # Config loader, secure file upload validators
+│   │   └── main.py            # App initialization, CORS, static uploads, health checks
+│   ├── migrations/            # Alembic schema migration versions
+│   ├── tests/                 # Automated pytest test suites (Phase 2, 3, 4)
+│   ├── uploads/               # Stored profile photos and prescription files
+│   ├── alembic.ini            # Alembic environment config
+│   └── requirements.txt       # Python dependencies
+├── frontend/
+│   ├── src/
+│   │   ├── components/        # Reusable UI (Button, Card, Modal, Input, DoctorCard, etc.)
+│   │   ├── context/           # AuthContext (state, token management, session restore)
+│   │   ├── hooks/             # Custom React hooks (useAuth)
+│   │   ├── layouts/           # Responsive layouts (PublicLayout, PatientLayout, DoctorLayout)
+│   │   ├── pages/             # Lazy-loaded route pages (public, patient, doctor)
+│   │   ├── services/          # Axios HTTP clients per resource
+│   │   └── utils/             # Constants, route definitions, helpers
+│   ├── public/                # Static web assets
+│   ├── package.json           # Node dependencies & npm scripts
+│   ├── tailwind.config.js     # Tailwind design system configuration
+│   └── vite.config.js         # Vite configuration with API and uploads proxy
+├── scripts/
+│   ├── backup.py              # Automated PostgreSQL database & uploads backup utility
+│   └── restore.py             # Backup restoration utility with verification
+├── .env.example               # Environment variables specification
+├── .gitignore                 # Protected folders and credentials exclusions
+└── README.md                  # System documentation
 ```
 
-## Database design
+---
 
-Core tables: `users`, `patients`, `doctors`, `doctor_availability`,
-`doctor_unavailable_dates`, `appointments`, `medical_records`,
-`prescriptions` + `prescription_items`, `notifications`.
+## 5. Database Design & Integrity
 
-- `patients` and `doctors` are one-to-one extensions of `users` (shared
-  primary key), keeping auth concerns separate from profile data.
-- **Double-booking prevention happens in the database**, not just the UI: a
-  partial unique index on `appointments (doctor_id, appointment_date,
-  start_time)` — restricted to non-cancelled rows — means two requests
-  racing for the same slot cannot both succeed, even if the application
-  layer's own availability check is bypassed somehow. The service layer
-  (`app/services/appointment_service.py`) checks first and turns the rare
-  race-condition case into a clean `409` instead of a raw database error.
-- Appointment lifecycle: `booked → confirmed → in_consultation → completed`,
-  with `cancelled` as a separate terminal state reachable from `booked` or
-  `confirmed`. Enforced in `appointment_service.ALLOWED_TRANSITIONS`.
+### Core Schema Tables
+1. **`users`**: Base credentials, hashed passwords, roles (`PATIENT`, `DOCTOR`), active status.
+2. **`patients`**: 1-to-1 extension of `users` via shared primary key (`id`), profile information, `photo_url`.
+3. **`doctors`**: 1-to-1 extension of `users` via shared primary key (`id`), medical specialization, qualifications, experience, `photo_url`.
+4. **`doctor_availability`**: Weekly templates with working hours, break windows, and slot durations.
+5. **`doctor_unavailable_dates`**: Specific dates when a doctor is on leave or unavailable.
+6. **`appointments`**: Patient-doctor appointment bookings with status tracking and reason for visit.
+7. **`medical_records`**: Consultation summaries linked 1-to-1 with appointments (symptoms, diagnosis, treatments, follow-up dates).
+8. **`prescriptions` & `prescription_items`**: Structured medication records.
+9. **`patient_prescription_files`**: Uploaded file-based prescriptions (PDF/images) with notes and timestamps.
+10. **`notifications`**: In-app notifications with read status and relation links.
 
-## Getting started
+### Double-Booking Prevention
+Double-booking is prevented at both the application layer and the database layer:
+- **Application Layer**: Slot calculation filters out booked or confirmed visits before offering them to the patient.
+- **Database Layer**: A partial unique index `uq_active_appointment_slot` on `appointments (doctor_id, appointment_date, start_time)` for non-cancelled statuses guarantees that even under race conditions, concurrent bookings are rejected with a clean `409 Conflict`.
 
-### Prerequisites
+---
 
-- Node.js and npm
-- Python 3.11+
-- A running PostgreSQL instance
+## 6. Environment Configuration
 
-### 1. Environment variables
-
-Copy the relevant sections of the root `.env.example`:
+Copy `.env.example` into `backend/.env`:
 
 ```bash
 cp .env.example backend/.env
-cp .env.example frontend/.env   # only needed if not using the Vite dev proxy
 ```
 
-Then edit `backend/.env` and set `DATABASE_URL` to point at your PostgreSQL
-instance, and set a real `JWT_SECRET_KEY`.
+### Required Variables (`backend/.env`)
 
-### 2. Backend setup
+```ini
+APP_NAME="Clinic Appointment Management System"
+ENVIRONMENT=production
+DEBUG=false
+
+# PostgreSQL Connection String
+DATABASE_URL=postgresql://<username>:<password>@localhost:5432/<dbname>
+
+# JWT Auth Configuration
+JWT_SECRET_KEY="<generate_a_secure_random_32_character_key>"
+JWT_ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=1440
+
+# Allowed CORS Origins (comma-separated for production domains)
+CORS_ALLOWED_ORIGINS=http://localhost:5173,https://yourdomain.com
+
+# Appointment Defaults
+DEFAULT_SLOT_DURATION_MINUTES=30
+
+# Admin Authorization for Doctor Registrations
+ADMIN_EMAIL=admin@clinic.org
+ADMIN_PASSWORD_HASH=$2b$12$sUhqZ38e6MTzSIgiV7.PLOAb56J/29KPHCTm74aD0XrRPSsbJ4sfy
+```
+
+### Frontend Configuration (`frontend/.env`)
+
+For local development with Vite dev server, no variable is required (Vite automatically proxies `/api` and `/uploads` to `http://localhost:8000`).
+
+For production:
+```ini
+VITE_API_BASE_URL=https://api.yourdomain.com/api
+```
+
+---
+
+## 7. Installation & Setup
+
+### Prerequisites
+- Node.js (v18+) and npm
+- Python (v3.11+)
+- PostgreSQL (v14+) running locally or accessible via network
+
+### Backend Setup
 
 ```bash
 cd backend
+
+# 1. Create and activate virtual environment
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+# On Windows:
+.venv\Scripts\activate
+# On Linux/macOS:
+source .venv/bin/activate
+
+# 2. Install dependencies
 pip install -r requirements.txt
 
-# Create the initial migration from the models, then apply it:
-alembic revision --autogenerate -m "initial schema"
+# 3. Apply database migrations
 alembic upgrade head
 
-uvicorn app.main:app --reload
+# 4. Start the backend development server
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-The API will be available at `http://localhost:8000`, with interactive docs
-at `http://localhost:8000/docs`.
-
-### 3. Frontend setup
-
-In a separate terminal:
+### Frontend Setup
 
 ```bash
 cd frontend
+
+# 1. Install dependencies
 npm install
+
+# 2. Start the development server
 npm run dev
 ```
 
-The app will be available at `http://localhost:5173`. The Vite dev server
-proxies any request to `/api/*` through to `http://localhost:8000`, so no
-frontend environment variable is required for local development.
+Open `http://localhost:5173` in your browser.
 
-## What was built in this phase
+---
 
-- Complete folder architecture for both frontend and backend.
-- Every page listed in the project brief (public, patient, doctor) exists as
-  a working React component with real routing, loading/empty/error states,
-  and calls into the service layer — not placeholder text.
-- Full React Router configuration with role-based route protection
-  (`ProtectedRoute`), so a logged-in patient cannot reach doctor pages and
-  vice versa.
-- Complete FastAPI backend: models, schemas, services, and routers for
-  every feature area (auth, patients, doctors, appointments, availability,
-  medical records, prescriptions, notifications), mounted under `/api`.
-- JWT authentication with bcrypt password hashing and role-based
-  authorization dependencies (`require_patient`, `require_doctor`).
-- Working appointment booking logic with real double-booking prevention,
-  both at the service layer and via a database constraint.
-- Framer Motion used for page transitions, card hover states, modal
-  open/close, and mobile menu — kept subtle, not applied to everything.
+## 8. API Documentation
 
-## What could not be tested in this environment
+Interactive API documentation is generated automatically by FastAPI:
+- **Swagger UI**: `http://localhost:8000/docs`
+- **ReDoc**: `http://localhost:8000/redoc`
+- **System Health Check**: `http://localhost:8000/api/health`
 
-This project was built and validated in a sandboxed environment **without
-network access and without a running PostgreSQL instance**, so the
-following could not be executed directly:
+### Key API Endpoint Summary
 
-- `npm install` / `npm run build` — dependencies were never fetched, so no
-  bundling or dev-server run was performed here.
-- `pip install -r requirements.txt` — backend dependencies (FastAPI,
-  SQLAlchemy, etc.) were not installed here, so the app was never actually
-  started with `uvicorn`.
-- `alembic revision --autogenerate` / `alembic upgrade head` — no database
-  connection was available to generate or apply a real migration.
-- Any actual HTTP request between the frontend and backend.
+| Module | Method | Path | Description |
+|---|---|---|---|
+| **Health** | `GET` | `/api/health` | Service and database connectivity health check |
+| **Auth** | `POST` | `/api/auth/register/patient` | Register a new patient account |
+| **Auth** | `POST` | `/api/auth/register/doctor` | Register a doctor (admin credentials required) |
+| **Auth** | `POST` | `/api/auth/login` | Authenticate and obtain JWT token |
+| **Auth** | `GET` | `/api/auth/me` | Retrieve authenticated user profile |
+| **Appointments**| `POST` | `/api/appointments` | Book an appointment slot |
+| **Appointments**| `GET` | `/api/appointments/me` | List appointments for logged-in user |
+| **Appointments**| `PATCH` | `/api/appointments/{id}/status` | Advance status (`CONFIRMED`, `COMPLETED`, etc.) |
+| **Appointments**| `PATCH` | `/api/appointments/{id}/cancel` | Cancel an appointment |
+| **Availability**| `GET` | `/api/availability/{doctor_id}/slots` | Get available booking slots for a date |
+| **Availability**| `PUT` | `/api/availability/me` | Doctor updates schedule template |
+| **Medical** | `POST` | `/api/medical-records/appointments/{id}` | Create consultation medical record |
+| **Medical** | `GET` | `/api/medical-records/me` | Patient views their medical records |
+| **Prescriptions**| `POST` | `/api/prescription-files/patient/{id}` | Upload prescription document for patient |
+| **Prescriptions**| `GET` | `/api/prescription-files/{id}/download` | Secure streaming/download of prescription |
+| **Notifications**| `GET` | `/api/notifications/me` | Retrieve user notification inbox |
+| **Notifications**| `PATCH` | `/api/notifications/mark-all-read` | Mark all notifications as read |
 
-### What *was* validated
+---
 
-- **Every frontend `.js`/`.jsx` file** was syntax-checked with esbuild
-  (transpiled with zero errors), and every relative import path in the
-  frontend was confirmed to resolve to a real file.
-- **Every backend `.py` file** was checked with `python -m py_compile`
-  (pure syntax validation — see the note in each file if you re-run this).
-- Route naming between frontend service calls (`frontend/src/services/*.js`)
-  and backend router paths (`backend/app/routers/*.py`) was manually
-  cross-checked to make sure every endpoint the frontend calls actually
-  exists on the backend, with matching HTTP methods and path parameters.
+## 9. Automated Testing
 
-You will need to run `npm install`, `pip install -r requirements.txt`, set
-up a real PostgreSQL database, and run the Alembic migration yourself before
-either app will actually start.
+The backend includes a comprehensive automated test suite (51 tests) covering authentication, role isolation, appointment booking and conflict resolution, doctor search, medical record workflows, file upload validation, secure downloads, and cascading deletion.
 
-## Commands to run after extracting
+### Running Backend Tests
 
 ```bash
-# Backend
 cd backend
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp ../.env.example .env   # then edit DATABASE_URL and JWT_SECRET_KEY
-alembic revision --autogenerate -m "initial schema"
-alembic upgrade head
-uvicorn app.main:app --reload
-
-# Frontend (separate terminal)
-cd frontend
-npm install
-npm run dev
+.venv\Scripts\activate
+pytest -v
 ```
 
-Then open `http://localhost:5173`.
+### Running Frontend Tests & Linting
 
-## Roadmap (Phases 2–12)
+```bash
+cd frontend
+npm run lint
+npm run build
+```
 
-Phase 1 is a skeleton: pages and endpoints exist and are wired together,
-but haven't been run against a live database. Next phases (see original
-project plan) connect everything end-to-end, add real validation, and
-polish the UI and animations.
+---
+
+## 10. Backup and Recovery
+
+Automated scripts are located in the `scripts/` directory to back up and restore the complete system (PostgreSQL database dump + uploaded medical documents).
+
+### Creating a Backup
+
+```bash
+python scripts/backup.py
+```
+- Reads `DATABASE_URL` from `backend/.env`.
+- Invokes `pg_dump` to create a transactional SQL dump.
+- Packages the database dump and `backend/uploads/` directory into a timestamped zip archive: `backups/clinic_backup_YYYYMMDD_HHMMSS.zip`.
+
+### Restoring from a Backup
+
+```bash
+python scripts/restore.py backups/clinic_backup_YYYYMMDD_HHMMSS.zip --confirm
+```
+- Validates archive integrity.
+- Restores database schema and records via `psql`.
+- Unpacks and restores uploaded documents to `backend/uploads/`.
+
+---
+
+## 11. Production Deployment Preparation
+
+### 1. Build the Frontend Production Bundle
+```bash
+cd frontend
+npm run build
+```
+The optimized, code-split production bundle is emitted to `frontend/dist/`.
+
+### 2. Configure Production Backend
+- Set `ENVIRONMENT=production` and `DEBUG=false` in `backend/.env`.
+- Set a strong, randomly generated `JWT_SECRET_KEY` (minimum 32 characters).
+- Configure production `DATABASE_URL` pointing to your secured PostgreSQL server.
+- Set `CORS_ALLOWED_ORIGINS` to your production frontend domain (e.g. `https://clinic.example.com`).
+
+### 3. Production Process Manager (Uvicorn / Gunicorn)
+Run FastAPI with a production ASGI server and multiple workers:
+```bash
+gunicorn app.main:app -w 4 -k uvicorn.workers.UvicornWorker --bind 127.0.0.1:8000
+```
+
+### 4. Reverse Proxy & HTTPS (Nginx Example)
+Configure Nginx as a reverse proxy with SSL termination:
+
+```nginx
+server {
+    listen 80;
+    server_name clinic.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name clinic.example.com;
+
+    ssl_certificate /etc/letsencrypt/live/clinic.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/clinic.example.com/privkey.pem;
+
+    # Serve built React frontend
+    location / {
+        root /var/www/clinic-frontend/dist;
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Proxy API and Health endpoints
+    location /api/ {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Proxy uploads
+    location /uploads/ {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+```
+
+---
+
+## 12. Security Audit & Hardening Summary
+
+- **SQL Injection Prevention**: 100% parameterized queries via SQLAlchemy 2.0 ORM expressions and typed parameters.
+- **Strict Role Isolation**: Endpoint decorators verify JWT token claims and database roles; cross-patient appointment and medical record access is blocked with `403 Forbidden` / `404 Not Found`.
+- **Confidential Document Protection**: Prescription documents are protected via an authenticated streaming endpoint that validates user relationship prior to transmission.
+- **Upload File Hardening**: Whitelisted file extensions (.pdf, .jpg, .png, .webp), MIME type verification, unique UUID filename generation, and strict file size caps (5MB for avatars, 10MB for prescriptions).
+- **Security Headers**: Standard defense-in-depth headers applied on every HTTP response:
+  - `X-Content-Type-Options: nosniff`
+  - `X-Frame-Options: DENY`
+  - `X-XSS-Protection: 1; mode=block`
+  - `Referrer-Policy: strict-origin-when-cross-origin`
+- **Sanitized Error Responses**: Global exception handler masks unhandled internal errors and prevents stack trace leakage to clients.

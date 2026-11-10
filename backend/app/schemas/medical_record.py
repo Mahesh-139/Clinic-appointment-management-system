@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict, Field, AliasChoices, computed_field, field_validator
+from pydantic import BaseModel, ConfigDict, computed_field, field_validator, model_validator
 
 
 class MedicalRecordCreate(BaseModel):
@@ -9,7 +9,15 @@ class MedicalRecordCreate(BaseModel):
     diagnosis: str | None = None
     treatment: str | None = None
     notes: str | None = None
-    follow_up_date: date | None = Field(default=None, validation_alias=AliasChoices("follow_up_date", "followUpDate"))
+    follow_up_date: date | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def handle_camel_case(cls, data):
+        if isinstance(data, dict):
+            if "followUpDate" in data and "follow_up_date" not in data:
+                data["follow_up_date"] = data["followUpDate"]
+        return data
 
     @field_validator("follow_up_date", mode="before")
     @classmethod
@@ -17,8 +25,6 @@ class MedicalRecordCreate(BaseModel):
         if v == "" or v is None:
             return None
         return v
-
-    model_config = ConfigDict(populate_by_name=True)
 
 
 class MedicalRecordUpdate(BaseModel):
@@ -26,7 +32,15 @@ class MedicalRecordUpdate(BaseModel):
     diagnosis: str | None = None
     treatment: str | None = None
     notes: str | None = None
-    follow_up_date: date | None = Field(default=None, validation_alias=AliasChoices("follow_up_date", "followUpDate"))
+    follow_up_date: date | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def handle_camel_case(cls, data):
+        if isinstance(data, dict):
+            if "followUpDate" in data and "follow_up_date" not in data:
+                data["follow_up_date"] = data["followUpDate"]
+        return data
 
     @field_validator("follow_up_date", mode="before")
     @classmethod
@@ -34,8 +48,6 @@ class MedicalRecordUpdate(BaseModel):
         if v == "" or v is None:
             return None
         return v
-
-    model_config = ConfigDict(populate_by_name=True)
 
 
 class MedicalRecordOut(BaseModel):

@@ -11,25 +11,26 @@ before writing anything.
 import uuid
 from datetime import date, time, datetime
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, model_validator
 
 from app.models.appointment import AppointmentStatus
 
 
 class AppointmentCreate(BaseModel):
-    doctor_id: uuid.UUID = Field(validation_alias="doctorId", default=None)
+    doctor_id: uuid.UUID | None = None
     date: date
     slot: time  # start time of the chosen slot; end_time is derived server-side
-    reason_for_visit: str | None = Field(validation_alias="reasonForVisit", default=None)
+    reason_for_visit: str | None = None
 
-    model_config = ConfigDict(populate_by_name=True)
-
-    def __init__(self, **data):
-        if "doctor_id" in data and "doctorId" not in data:
-            data["doctorId"] = data["doctor_id"]
-        if "reason_for_visit" in data and "reasonForVisit" not in data:
-            data["reasonForVisit"] = data["reason_for_visit"]
-        super().__init__(**data)
+    @model_validator(mode="before")
+    @classmethod
+    def handle_camel_case(cls, data):
+        if isinstance(data, dict):
+            if "doctorId" in data and "doctor_id" not in data:
+                data["doctor_id"] = data["doctorId"]
+            if "reasonForVisit" in data and "reason_for_visit" not in data:
+                data["reason_for_visit"] = data["reasonForVisit"]
+        return data
 
 
 class AppointmentRescheduleRequest(BaseModel):

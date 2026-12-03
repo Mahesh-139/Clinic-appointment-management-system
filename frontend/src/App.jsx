@@ -1,5 +1,6 @@
 import React, { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
 
 import PublicLayout from "./layouts/PublicLayout.jsx";
 import PatientLayout from "./layouts/PatientLayout.jsx";
@@ -52,66 +53,68 @@ const NotFound = lazy(() => import("./pages/NotFound.jsx"));
  */
 export default function App() {
   return (
-    <Suspense fallback={<LoadingState label="Loading page..." />}>
-      <Routes>
-        {/* Public site */}
-        <Route element={<PublicLayout />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/services" element={<Services />} />
-          <Route path="/doctors" element={<Doctors />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/doctors/:doctorId" element={<DoctorDetail />} />
-        </Route>
+    <MotionConfig reducedMotion="user">
+      <Suspense fallback={<LoadingState variant="page" label="Loading page..." />}>
+        <Routes>
+          {/* Public site */}
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/services" element={<Services />} />
+            <Route path="/doctors" element={<Doctors />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/doctors/:doctorId" element={<DoctorDetail />} />
+          </Route>
 
-        {/* Patient portal */}
-        <Route
-          element={
-            <ProtectedRoute allowedRole={ROLES.PATIENT}>
-              <PatientLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route path="/patient/dashboard" element={<PatientDashboard />} />
-          <Route path="/patient/profile" element={<PatientProfile />} />
-          <Route path="/patient/find-doctors" element={<FindDoctors />} />
-          <Route path="/patient/doctors/:doctorId" element={<PatientDoctorProfile />} />
-          <Route path="/patient/book/:doctorId" element={<BookAppointment />} />
+          {/* Patient portal */}
           <Route
-            path="/patient/appointments/confirmation/:appointmentId"
-            element={<AppointmentConfirmation />}
-          />
-          <Route path="/patient/appointments" element={<MyAppointments />} />
-          <Route path="/patient/appointments/:appointmentId" element={<PatientAppointmentDetails />} />
-          <Route path="/patient/medical-records" element={<PatientMedicalRecords />} />
-          <Route path="/patient/prescriptions" element={<PatientPrescriptions />} />
-          <Route path="/patient/notifications" element={<PatientNotifications />} />
-        </Route>
+            element={
+              <ProtectedRoute allowedRole={ROLES.PATIENT}>
+                <PatientLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/patient/dashboard" element={<PatientDashboard />} />
+            <Route path="/patient/profile" element={<PatientProfile />} />
+            <Route path="/patient/find-doctors" element={<FindDoctors />} />
+            <Route path="/patient/doctors/:doctorId" element={<PatientDoctorProfile />} />
+            <Route path="/patient/book/:doctorId" element={<BookAppointment />} />
+            <Route
+              path="/patient/appointments/confirmation/:appointmentId"
+              element={<AppointmentConfirmation />}
+            />
+            <Route path="/patient/appointments" element={<MyAppointments />} />
+            <Route path="/patient/appointments/:appointmentId" element={<PatientAppointmentDetails />} />
+            <Route path="/patient/medical-records" element={<PatientMedicalRecords />} />
+            <Route path="/patient/prescriptions" element={<PatientPrescriptions />} />
+            <Route path="/patient/notifications" element={<PatientNotifications />} />
+          </Route>
 
-        {/* Doctor portal */}
-        <Route
-          element={
-            <ProtectedRoute allowedRole={ROLES.DOCTOR}>
-              <DoctorLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route path="/doctor/dashboard" element={<DoctorDashboard />} />
-          <Route path="/doctor/profile" element={<DoctorProfile />} />
-          <Route path="/doctor/availability" element={<AvailabilityManagement />} />
-          <Route path="/doctor/appointments" element={<DoctorAppointments />} />
-          <Route path="/doctor/appointments/:appointmentId" element={<DoctorAppointmentDetails />} />
-          <Route path="/doctor/appointments/:appointmentId/consultation" element={<Consultation />} />
-          <Route path="/doctor/patients/:patientId" element={<PatientDetails />} />
-          <Route path="/doctor/medical-records" element={<DoctorMedicalRecords />} />
-          <Route path="/doctor/prescriptions" element={<DoctorPrescriptions />} />
-          <Route path="/doctor/notifications" element={<DoctorNotifications />} />
-        </Route>
+          {/* Doctor portal */}
+          <Route
+            element={
+              <ProtectedRoute allowedRole={ROLES.DOCTOR}>
+                <DoctorLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/doctor/dashboard" element={<DoctorDashboard />} />
+            <Route path="/doctor/profile" element={<DoctorProfile />} />
+            <Route path="/doctor/availability" element={<AvailabilityManagement />} />
+            <Route path="/doctor/appointments" element={<DoctorAppointments />} />
+            <Route path="/doctor/appointments/:appointmentId" element={<DoctorAppointmentDetails />} />
+            <Route path="/doctor/appointments/:appointmentId/consultation" element={<Consultation />} />
+            <Route path="/doctor/patients/:patientId" element={<PatientDetails />} />
+            <Route path="/doctor/medical-records" element={<DoctorMedicalRecords />} />
+            <Route path="/doctor/prescriptions" element={<DoctorPrescriptions />} />
+            <Route path="/doctor/notifications" element={<DoctorNotifications />} />
+          </Route>
 
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </Suspense>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </MotionConfig>
   );
 }

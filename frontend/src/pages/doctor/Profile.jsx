@@ -14,9 +14,12 @@ import {
   AlertCircle,
   Trash2,
   Save,
+  ShieldCheck,
 } from "lucide-react";
 import Input from "../../components/Input.jsx";
 import Button from "../../components/Button.jsx";
+import PageHeader from "../../components/PageHeader.jsx";
+import GlassPanel from "../../components/GlassPanel.jsx";
 import LoadingState from "../../components/LoadingState.jsx";
 import ErrorState from "../../components/ErrorState.jsx";
 import {
@@ -26,9 +29,8 @@ import {
 } from "../../services/doctorService.js";
 import { deleteMyAccount } from "../../services/authService.js";
 import { useAuth } from "../../hooks/useAuth.js";
+import { resolveMediaUrl } from "../../utils/constants.js";
 import { fadeInUp } from "../../components/animations/variants.js";
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -51,12 +53,10 @@ export default function Profile() {
   const [saveSuccess, setSaveSuccess] = useState("");
   const [saveError, setSaveError] = useState("");
 
-  // Photo upload states
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [photoPreview, setPhotoPreview] = useState(null);
   const [photoError, setPhotoError] = useState("");
 
-  // Account deletion states
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -127,7 +127,9 @@ export default function Profile() {
         consultation_info: updated.consultation_info || "",
         photo_url: updated.photo_url || "",
       });
-      setSaveSuccess("Your doctor profile has been saved. Updated credentials are now visible in the clinic directory.");
+      setSaveSuccess(
+        "Your doctor profile has been saved. Updated credentials are now visible in the clinic directory."
+      );
     } catch (err) {
       const detail = err.response?.data?.detail;
       setSaveError(detail || "We couldn't save your profile changes. Please try again.");
@@ -184,23 +186,19 @@ export default function Profile() {
     }
   }
 
-  const currentPhoto = photoPreview || (profile.photo_url
-    ? (profile.photo_url.startsWith("http") ? profile.photo_url : `${API_BASE}${profile.photo_url}`)
-    : null);
+  const currentPhoto = photoPreview || resolveMediaUrl(profile.photo_url);
 
   if (isLoading) return <LoadingState label="Loading physician profile..." />;
 
   if (fetchError) {
     return (
-      <div className="max-w-xl">
-        <h1 className="text-2xl font-bold text-slate-900">Physician Profile</h1>
-        <div className="mt-6">
-          <ErrorState
-            title="Failed to load profile"
-            description="We encountered an issue fetching your doctor details from the database."
-            onRetry={loadProfile}
-          />
-        </div>
+      <div className="max-w-xl space-y-6">
+        <PageHeader title="Physician Profile" />
+        <ErrorState
+          title="Failed to load profile"
+          description="We encountered an issue fetching your doctor details from the database."
+          onRetry={loadProfile}
+        />
       </div>
     );
   }
@@ -213,21 +211,19 @@ export default function Profile() {
     .toUpperCase();
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Physician Profile</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Professional medical credentials and consultation parameters presented to patients across the clinic.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Physician Profile"
+        subtitle="Professional medical credentials and consultation parameters presented to patients across the clinic."
+      />
 
       {saveSuccess && (
         <motion.div
           initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 sm:text-sm"
+          className="flex items-center gap-2.5 rounded-2xl border border-emerald-400/35 bg-emerald-500/15 p-4 text-xs font-semibold text-emerald-100 shadow-glass-sm sm:text-sm"
         >
-          <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-300" />
           <span>{saveSuccess}</span>
         </motion.div>
       )}
@@ -236,212 +232,238 @@ export default function Profile() {
         <motion.div
           initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-700 sm:text-sm"
+          className="flex items-center gap-2.5 rounded-2xl border border-rose-400/35 bg-rose-500/15 p-4 text-xs font-semibold text-rose-100 shadow-glass-sm sm:text-sm"
         >
-          <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
+          <AlertCircle className="h-5 w-5 shrink-0 text-rose-300" />
           <span>{saveError}</span>
         </motion.div>
       )}
 
-      {/* Main Glass Profile Card */}
-      <motion.div
-        initial="hidden"
-        animate="visible"
-        variants={fadeInUp}
-        className="rounded-3xl border border-white/60 bg-white/85 p-8 shadow-glass backdrop-blur-md"
-      >
-        {/* Photo Upload Section */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-6 pb-6 border-b border-slate-100">
-          <div className="relative h-20 w-20 flex-shrink-0">
-            <div className="h-20 w-20 overflow-hidden rounded-2xl bg-gradient-to-br from-clinic-100 to-clinic-200 ring-4 ring-clinic-50">
-              {currentPhoto ? (
-                <img src={currentPhoto} alt="Doctor" className="h-full w-full object-cover" />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center text-xl font-bold text-clinic-700">
-                  {initials}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <motion.div initial="hidden" animate="visible" variants={fadeInUp} className="lg:col-span-8">
+          <GlassPanel padding="p-6 sm:p-8">
+            <div className="flex flex-col gap-5 border-b border-[#6BA3BE]/20 pb-6 sm:flex-row sm:items-center">
+              <div className="relative h-20 w-20 flex-shrink-0">
+                <div className="h-20 w-20 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0A7075] to-[#274D60] ring-2 ring-[#6BA3BE]/40 shadow-sm">
+                  {currentPhoto ? (
+                    <img src={currentPhoto} alt="Doctor" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-xl font-bold text-white">
+                      {initials}
+                    </div>
+                  )}
                 </div>
-              )}
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-gradient-to-br from-[#0A7075] to-[#0C969C] text-white shadow-teal-glow transition-transform hover:scale-105"
+                  title="Change Photo"
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={handlePhotoFileChange}
+                  disabled={isUploadingPhoto}
+                />
+              </div>
+
+              <div>
+                <h2 className="text-lg font-bold text-white">
+                  Dr. {profile.full_name || "Doctor"}
+                </h2>
+                <p className="text-xs text-[#6BA3BE]">{profile.email}</p>
+                <p className="mt-1 text-[11px] text-[#89AAB9]">JPG, PNG or WEBP up to 5MB</p>
+                {photoError && (
+                  <p className="mt-1 text-xs font-medium text-rose-300">{photoError}</p>
+                )}
+                {isUploadingPhoto && (
+                  <p className="mt-1 text-xs font-semibold text-[#0C969C]">Uploading photo...</p>
+                )}
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-clinic-600 text-white shadow-clinic hover:bg-clinic-700 transition-colors"
-              title="Change Photo"
-            >
-              <Camera className="h-3.5 w-3.5" />
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="hidden"
-              onChange={handlePhotoFileChange}
-              disabled={isUploadingPhoto}
-            />
-          </div>
 
-          <div>
-            <h2 className="text-base font-bold text-slate-900">Dr. {profile.full_name || "Doctor"}</h2>
-            <p className="text-xs text-slate-400 mt-0.5">JPG, PNG or WEBP up to 5MB</p>
-            {photoError && <p className="text-xs text-red-600 mt-1">{photoError}</p>}
-            {isUploadingPhoto && <p className="text-xs text-clinic-600 mt-1 font-semibold">Uploading photo...</p>}
-          </div>
-        </div>
+            <form onSubmit={handleSave} className="mt-6 space-y-5">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Input
+                  id="full_name"
+                  label="Full Name"
+                  required
+                  value={profile.full_name}
+                  onChange={updateField("full_name")}
+                  leftIcon={<User className="h-4 w-4" />}
+                />
 
-        {/* Profile Information Form */}
-        <form onSubmit={handleSave} className="mt-6 space-y-5">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Input
-              id="full_name"
-              label="Full Name"
-              required
-              value={profile.full_name}
-              onChange={updateField("full_name")}
-              leftIcon={<User className="h-4 w-4" />}
-            />
+                <Input
+                  id="email"
+                  label="Registered Email"
+                  type="email"
+                  disabled
+                  value={profile.email}
+                  leftIcon={<Mail className="h-4 w-4" />}
+                  hint="Email address cannot be changed"
+                />
 
-            <Input
-              id="email"
-              label="Registered Email"
-              type="email"
-              disabled
-              value={profile.email}
-              leftIcon={<Mail className="h-4 w-4" />}
-              hint="Email address cannot be changed"
-            />
+                <Input
+                  id="phone"
+                  label="Clinic Phone Number"
+                  type="tel"
+                  value={profile.phone}
+                  onChange={updateField("phone")}
+                  placeholder="+1 (555) 000-0000"
+                  leftIcon={<Phone className="h-4 w-4" />}
+                />
 
-            <Input
-              id="phone"
-              label="Clinic Phone Number"
-              type="tel"
-              value={profile.phone}
-              onChange={updateField("phone")}
-              placeholder="+1 (555) 000-0000"
-              leftIcon={<Phone className="h-4 w-4" />}
-            />
+                <Input
+                  id="specialization"
+                  label="Medical Specialization"
+                  required
+                  value={profile.specialization}
+                  onChange={updateField("specialization")}
+                  placeholder="e.g. Cardiology, Dermatology"
+                  leftIcon={<Stethoscope className="h-4 w-4" />}
+                />
 
-            <Input
-              id="specialization"
-              label="Medical Specialization"
-              required
-              value={profile.specialization}
-              onChange={updateField("specialization")}
-              placeholder="e.g. Cardiology, Dermatology"
-              leftIcon={<Stethoscope className="h-4 w-4" />}
-            />
+                <Input
+                  id="qualification"
+                  label="Medical Qualifications"
+                  value={profile.qualification}
+                  onChange={updateField("qualification")}
+                  placeholder="e.g. MD, MBBS, FACC"
+                  leftIcon={<Award className="h-4 w-4" />}
+                />
 
-            <Input
-              id="qualification"
-              label="Medical Qualifications"
-              value={profile.qualification}
-              onChange={updateField("qualification")}
-              placeholder="e.g. MD, MBBS, FACC"
-              leftIcon={<Award className="h-4 w-4" />}
-            />
+                <Input
+                  id="experience_years"
+                  label="Years of Clinical Experience"
+                  type="number"
+                  min="0"
+                  value={profile.experience_years}
+                  onChange={updateField("experience_years")}
+                  placeholder="e.g. 10"
+                  leftIcon={<Briefcase className="h-4 w-4" />}
+                />
+              </div>
 
-            <Input
-              id="experience_years"
-              label="Years of Clinical Experience"
-              type="number"
-              min="0"
-              value={profile.experience_years}
-              onChange={updateField("experience_years")}
-              placeholder="e.g. 10"
-              leftIcon={<Briefcase className="h-4 w-4" />}
-            />
-          </div>
-
-          <Input
-            id="consultation_info"
-            label="Consultation Format"
-            value={profile.consultation_info}
-            onChange={updateField("consultation_info")}
-            placeholder="e.g. In-person & Video consultations"
-            leftIcon={<MessageSquare className="h-4 w-4" />}
-          />
-
-          <div className="pt-2">
-            <Button
-              type="submit"
-              variant="primary"
-              size="md"
-              loading={isSaving}
-              leftIcon={<Save className="h-4 w-4" />}
-            >
-              {isSaving ? "Saving credentials..." : "Save Professional Profile"}
-            </Button>
-          </div>
-        </form>
-      </motion.div>
-
-      {/* Danger Zone: Account Deletion */}
-      <motion.div
-        initial="hidden"
-        animate="visible"
-        variants={fadeInUp}
-        className="rounded-3xl border border-red-200 bg-red-50/30 p-6 backdrop-blur-md"
-      >
-        <div className="flex items-start gap-3">
-          <Trash2 className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
-          <div>
-            <h3 className="text-base font-bold text-red-900">Danger Zone</h3>
-            <p className="mt-1 text-xs text-slate-500 leading-relaxed sm:text-sm">
-              Permanently delete your doctor account and all medical records. This cannot be undone.
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4 pl-8">
-          {!showDeleteConfirm ? (
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={() => {
-                setShowDeleteConfirm(true);
-                setDeleteError("");
-                setDeleteConfirmText("");
-              }}
-            >
-              Delete My Doctor Account
-            </Button>
-          ) : (
-            <div className="rounded-2xl border border-red-300 bg-white p-4 space-y-3 shadow-glass-sm">
-              <p className="text-xs font-bold text-red-900 sm:text-sm">
-                Type <span className="font-mono text-red-700 bg-red-50 px-1 py-0.5 rounded">DELETE</span> to confirm permanent account deletion.
-              </p>
-              <input
-                type="text"
-                value={deleteConfirmText}
-                onChange={(e) => setDeleteConfirmText(e.target.value)}
-                placeholder="Type DELETE here"
-                className="input-field"
+              <Input
+                id="consultation_info"
+                label="Consultation Format"
+                value={profile.consultation_info}
+                onChange={updateField("consultation_info")}
+                placeholder="e.g. In-person & Video consultations"
+                leftIcon={<MessageSquare className="h-4 w-4" />}
               />
-              {deleteError && (
-                <p className="text-xs text-red-600 font-semibold">{deleteError}</p>
-              )}
-              <div className="flex items-center gap-2 pt-1">
+
+              <div className="pt-2">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  loading={isSaving}
+                  leftIcon={<Save className="h-4 w-4" />}
+                >
+                  {isSaving ? "Saving credentials..." : "Save Professional Profile"}
+                </Button>
+              </div>
+            </form>
+          </GlassPanel>
+        </motion.div>
+
+        {/* Right Side Column: Practitioner Summary + Danger Zone */}
+        <div className="space-y-6 lg:col-span-4">
+          <GlassPanel
+            padding="p-6"
+            tone="tinted"
+            className="flex flex-col items-center justify-center text-center"
+          >
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0A7075] to-[#0C969C] text-white shadow-teal-glow">
+              <Stethoscope className="h-7 w-7" />
+            </div>
+            <h3 className="mt-4 font-display text-lg font-bold text-white">
+              Directory Profile Sync
+            </h3>
+            <p className="mt-2 text-xs text-[#B8CDD7] leading-relaxed">
+              Changes to your specialization, qualifications, and consultation format immediately
+              update your public and patient directory listing.
+            </p>
+            <div className="mt-5 flex items-center gap-2 rounded-full border border-[#6BA3BE]/25 bg-[#031716]/50 px-3 py-1.5 text-[11px] font-semibold text-[#97C3D6]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#0C969C]" />
+              Active Clinic Practitioner
+            </div>
+          </GlassPanel>
+
+          <GlassPanel tone="danger" padding="p-6">
+            <div className="flex items-start gap-3">
+              <Trash2 className="mt-0.5 h-5 w-5 shrink-0 text-rose-300" />
+              <div>
+                <h3 className="text-base font-bold text-white">Danger Zone</h3>
+                <p className="mt-1 text-xs text-rose-100/80 leading-relaxed">
+                  Permanently delete your doctor account and all medical records. This cannot be
+                  undone.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4">
+              {!showDeleteConfirm ? (
                 <Button
                   variant="danger"
                   size="sm"
-                  disabled={deleteConfirmText !== "DELETE" || isDeleting}
-                  loading={isDeleting}
-                  onClick={handleDeleteAccount}
+                  onClick={() => {
+                    setShowDeleteConfirm(true);
+                    setDeleteError("");
+                    setDeleteConfirmText("");
+                  }}
                 >
-                  {isDeleting ? "Deleting..." : "Confirm Permanent Deletion"}
+                  Delete My Doctor Account
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={isDeleting}
-                  onClick={() => setShowDeleteConfirm(false)}
-                >
-                  Cancel
-                </Button>
-              </div>
+              ) : (
+                <div className="space-y-3 rounded-2xl border border-rose-400/35 bg-[#031716]/80 p-4">
+                  <p className="text-xs font-bold text-white">
+                    Type{" "}
+                    <span className="rounded bg-rose-500/25 px-1.5 py-0.5 font-mono text-rose-200">
+                      DELETE
+                    </span>{" "}
+                    to confirm permanent account deletion.
+                  </p>
+                  <input
+                    type="text"
+                    value={deleteConfirmText}
+                    onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    placeholder="Type DELETE here"
+                    className="input-field"
+                  />
+                  {deleteError && (
+                    <p className="text-xs font-semibold text-rose-300">{deleteError}</p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      disabled={deleteConfirmText !== "DELETE" || isDeleting}
+                      loading={isDeleting}
+                      onClick={handleDeleteAccount}
+                    >
+                      {isDeleting ? "Deleting..." : "Confirm Permanent Deletion"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={isDeleting}
+                      onClick={() => setShowDeleteConfirm(false)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
+          </GlassPanel>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

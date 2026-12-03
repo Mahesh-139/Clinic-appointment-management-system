@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import Button from "../../components/Button.jsx";
+import GlassPanel from "../../components/GlassPanel.jsx";
 import { fadeInUp, staggerFast } from "../../components/animations/variants.js";
 
 const SERVICES_DATA = [
@@ -19,80 +20,68 @@ const SERVICES_DATA = [
     icon: Stethoscope,
     title: "General Medical Consultation",
     badge: "Primary Care",
-    description: "Comprehensive diagnostic evaluations, management of acute ailments, preventative screenings, and personalized wellness plans.",
-    color: "text-clinic-600",
-    bg: "bg-clinic-50",
-    border: "border-clinic-200",
-    features: ["Vital sign monitoring", "Routine lab work referrals", "Preventative health advisories"],
+    description:
+      "Comprehensive evaluations, management of everyday health concerns, and personalized wellness plans.",
+    features: ["Symptom assessment", "Structured treatment plans", "Preventative guidance"],
   },
   {
     icon: Award,
     title: "Specialist Physician Care",
     badge: "Specialty",
-    description: "Direct appointments with board-certified practitioners in Cardiology, Dermatology, Neurology, Orthopedics, and Endocrinology.",
-    color: "text-blue-600",
-    bg: "bg-blue-50",
-    border: "border-blue-200",
-    features: ["In-depth specialty reviews", "Targeted diagnostic plans", "Collaborative multidisciplinary care"],
+    description:
+      "Direct appointments with registered practitioners across Cardiology, Dermatology, Neurology, Orthopedics, and more.",
+    features: ["In-depth specialty reviews", "Targeted diagnostic plans", "Experience-sorted directory"],
   },
   {
     icon: Activity,
-    title: "Follow-up & Chronic Care",
+    title: "Follow-up & Continuous Care",
     badge: "Continuous Care",
-    description: "Ongoing medical oversight for chronic diseases, post-surgical recovery evaluations, and seamless treatment adjustments.",
-    color: "text-purple-600",
-    bg: "bg-purple-50",
-    border: "border-purple-200",
-    features: ["Symptom progression tracking", "Medication efficacy reviews", "Direct doctor notes"],
+    description:
+      "Ongoing medical oversight with follow-up scheduling and connected access to prior consultation notes.",
+    features: ["Follow-up date tracking", "Consultation status updates", "Direct doctor notes"],
   },
   {
     icon: FileCheck,
-    title: "Diagnostic Referrals & Testing",
-    badge: "Diagnostics",
-    description: "Fast-tracked physician recommendations and authorizations for ultrasound, radiology, pathology, and specialized blood panels.",
-    color: "text-amber-600",
-    bg: "bg-amber-50",
-    border: "border-amber-200",
-    features: ["Digital requisition slips", "Quick lab partner routing", "Direct integration with records"],
+    title: "Schedule & Slot Management",
+    badge: "Scheduling",
+    description:
+      "Real-time appointment slot calculation respecting doctor working hours, break times, and leave dates.",
+    features: ["Double-booking prevention", "Easy rescheduling", "Instant cancellation alerts"],
   },
   {
     icon: Pill,
     title: "Digital Prescription Management",
-    badge: "Pharmacy",
-    description: "Legally compliant digital prescriptions issued directly following consultation, accessible and downloadable in PDF format.",
-    color: "text-rose-600",
-    bg: "bg-rose-50",
-    border: "border-rose-200",
-    features: ["Secure authenticated PDF download", "Complete dosage instructions", "Doctor license verification"],
+    badge: "Prescriptions",
+    description:
+      "Digital prescriptions and uploaded prescription documents issued following consultation and accessible anytime.",
+    features: ["Secure PDF & image downloads", "Dosage instructions", "Automatic patient alerts"],
   },
   {
     icon: ClipboardList,
     title: "Unified Health Records",
-    badge: "EHR",
-    description: "An encrypted electronic medical archive keeping symptoms, diagnoses, physical exam summaries, and treatment plans in one place.",
-    color: "text-emerald-600",
-    bg: "bg-emerald-50",
-    border: "border-emerald-200",
-    features: ["Zero paper loss", "Historical appointment comparisons", "Accessible anytime by patient"],
+    badge: "Records",
+    description:
+      "A centralized consultation archive keeping symptoms, diagnoses, and treatment plans organized.",
+    features: ["Chronological visit log", "Shared history for care continuity", "Always accessible by patient"],
   },
 ];
 
 export default function Services() {
   return (
-    <div className="min-h-screen bg-slate-50 py-12 sm:py-16">
+    <div className="min-h-screen py-12 sm:py-16">
       <div className="section-container">
         {/* Header */}
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-clinic-200 bg-clinic-50 px-3.5 py-1 text-xs font-semibold text-clinic-700">
-            <Sparkles className="h-3.5 w-3.5" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#6BA3BE]/25 bg-[#032F30]/65 px-4 py-1.5 text-xs font-semibold text-[#6BA3BE] backdrop-blur-md">
+            <Sparkles className="h-3.5 w-3.5 text-[#0C969C]" />
             Healthcare Offerings
           </span>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
             Comprehensive clinical services designed around your needs
           </h1>
-          <p className="mt-4 text-base text-slate-600 leading-relaxed sm:text-lg">
-            From routine general checkups to specialized clinical interventions, explore our
-            suite of patient care capabilities.
+          <p className="mt-4 text-base text-[#B8CDD7] leading-relaxed sm:text-lg">
+            From routine checkups to specialized consultations, explore our integrated patient care
+            capabilities.
           </p>
         </div>
 
@@ -109,39 +98,44 @@ export default function Services() {
               <motion.div
                 key={srv.title}
                 variants={fadeInUp}
-                className="group relative flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-7 shadow-glass-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-glass"
+                className="glass-panel group relative flex flex-col justify-between p-7 transition-all duration-200 hover:-translate-y-1 hover:border-[#0C969C]/45 hover:shadow-glass-lg"
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${srv.bg} ${srv.color}`}>
-                      <Icon className="h-6 w-6" strokeWidth={1.8} />
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0A7075] to-[#0C969C] text-white shadow-teal-glow">
+                      <Icon className="h-6 w-6" strokeWidth={1.85} />
                     </div>
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                    <span className="rounded-full border border-[#6BA3BE]/25 bg-[#274D60]/45 px-3 py-1 text-xs font-semibold text-[#97C3D6]">
                       {srv.badge}
                     </span>
                   </div>
 
-                  <h2 className="mt-5 text-lg font-bold text-slate-900 group-hover:text-clinic-700 transition-colors">
+                  <h2 className="mt-5 text-lg font-bold text-white transition-colors group-hover:text-[#6BA3BE]">
                     {srv.title}
                   </h2>
-                  <p className="mt-2.5 text-xs text-slate-500 leading-relaxed sm:text-sm">
+                  <p className="mt-2.5 text-xs text-[#B8CDD7] leading-relaxed sm:text-sm">
                     {srv.description}
                   </p>
 
-                  <div className="mt-5 space-y-2 border-t border-slate-100 pt-4">
+                  <div className="mt-5 space-y-2 border-t border-[#6BA3BE]/20 pt-4">
                     {srv.features.map((feat) => (
-                      <div key={feat} className="flex items-center gap-2 text-xs text-slate-600">
-                        <div className="h-1.5 w-1.5 rounded-full bg-clinic-500" />
+                      <div key={feat} className="flex items-center gap-2 text-xs text-[#D7E5EC]">
+                        <div className="h-1.5 w-1.5 rounded-full bg-[#0C969C]" />
                         <span>{feat}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="mt-7 pt-4">
+                <div className="mt-7 pt-2">
                   <Link to="/doctors">
-                    <Button variant="secondary" size="sm" className="w-full justify-between" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                      Book this service
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="w-full justify-between"
+                      rightIcon={<ArrowRight className="h-4 w-4" />}
+                    >
+                      Browse Doctors
                     </Button>
                   </Link>
                 </div>
@@ -151,28 +145,32 @@ export default function Services() {
         </motion.div>
 
         {/* Banner CTA */}
-        <div className="mt-16 rounded-3xl border border-clinic-200/80 bg-gradient-to-r from-clinic-50 via-white to-clinic-50 p-8 sm:p-12 shadow-glass text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-6">
+        <GlassPanel
+          tone="strong"
+          padding="p-8 sm:p-12"
+          className="mt-16 flex flex-col items-center justify-between gap-6 text-center sm:flex-row sm:text-left"
+        >
           <div className="max-w-xl">
-            <h3 className="text-xl font-bold text-slate-900 sm:text-2xl">
-              Need immediate advice or an appointment today?
+            <h3 className="font-display text-xl font-bold text-white sm:text-2xl">
+              Need an appointment with a specialist?
             </h3>
-            <p className="mt-2 text-sm text-slate-600">
-              Browse our currently available doctor schedules or view open morning and evening slots.
+            <p className="mt-2 text-sm text-[#B8CDD7]">
+              Browse available doctor profiles or register to reserve an upcoming consultation slot.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link to="/doctors">
-              <Button variant="primary" size="md">
+              <Button variant="primary" size="md" rightIcon={<ArrowRight className="h-4 w-4" />}>
                 Find Available Doctors
               </Button>
             </Link>
             <Link to="/contact">
-              <Button variant="outline" size="md">
-                Clinic Locations
+              <Button variant="glass" size="md">
+                Clinic Contact
               </Button>
             </Link>
           </div>
-        </div>
+        </GlassPanel>
       </div>
     </div>
   );

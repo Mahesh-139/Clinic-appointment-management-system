@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Calendar, History, PlusCircle } from "lucide-react";
 import AppointmentCard from "../../components/AppointmentCard.jsx";
+import PageHeader from "../../components/PageHeader.jsx";
 import LoadingState from "../../components/LoadingState.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
 import ErrorState from "../../components/ErrorState.jsx";
@@ -18,6 +19,7 @@ const TABS = [
 export default function MyAppointments() {
   const navigate = useNavigate();
   const [tab, setTab] = useState("upcoming");
+  const [reloadKey, setReloadKey] = useState(0);
   const [appointments, setAppointments] = useState([]);
   const [status, setStatus] = useState("loading");
 
@@ -34,38 +36,36 @@ export default function MyAppointments() {
     return () => {
       isMounted = false;
     };
-  }, [tab]);
+  }, [tab, reloadKey]);
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">My Appointments</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Review and manage all your upcoming consultations and previous clinic visits.
-          </p>
-        </div>
-        <Link to="/patient/find-doctors">
-          <Button variant="primary" size="sm" rightIcon={<PlusCircle className="h-4 w-4" />}>
-            Book New
-          </Button>
-        </Link>
-      </div>
+      <PageHeader
+        title="My Appointments"
+        subtitle="Review and manage all your upcoming consultations and previous clinic visits."
+        action={
+          <Link to="/patient/find-doctors">
+            <Button variant="primary" size="sm" rightIcon={<PlusCircle className="h-4 w-4" />}>
+              Book New
+            </Button>
+          </Link>
+        }
+      />
 
-      {/* Glass Pill Tabs */}
-      <div className="inline-flex rounded-2xl border border-white/60 bg-white/70 p-1.5 shadow-glass-sm backdrop-blur-md">
+      {/* Frosted Glass Tabs */}
+      <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-[#6BA3BE]/25 bg-[#032F30]/65 p-1.5 shadow-glass-sm backdrop-blur-xl">
         {TABS.map((t) => {
           const Icon = t.icon;
           const isActive = tab === t.key;
           return (
             <button
               key={t.key}
+              type="button"
               onClick={() => setTab(t.key)}
               className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all duration-150 sm:text-sm ${
                 isActive
-                  ? "bg-clinic-600 text-white shadow-clinic"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  ? "bg-gradient-to-r from-[#0A7075] to-[#0C969C] text-white shadow-teal-glow"
+                  : "text-[#B8CDD7] hover:bg-white/[0.08] hover:text-white"
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -83,7 +83,7 @@ export default function MyAppointments() {
           <ErrorState
             title="Failed to load appointments"
             description="We were unable to retrieve your consultations. Please try again."
-            onRetry={() => setTab((t) => t)}
+            onRetry={() => setReloadKey((k) => k + 1)}
           />
         )}
 
@@ -98,7 +98,7 @@ export default function MyAppointments() {
             action={
               tab === "upcoming" ? (
                 <Link to="/patient/find-doctors">
-                  <Button variant="secondary" size="sm">
+                  <Button variant="primary" size="sm">
                     Find a Doctor
                   </Button>
                 </Link>

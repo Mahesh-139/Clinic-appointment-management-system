@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Calendar, Clock, CheckCircle2, XCircle } from "lucide-react";
 import AppointmentCard from "../../components/AppointmentCard.jsx";
+import PageHeader from "../../components/PageHeader.jsx";
 import LoadingState from "../../components/LoadingState.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
 import ErrorState from "../../components/ErrorState.jsx";
@@ -19,6 +20,7 @@ const TABS = [
 export default function Appointments() {
   const navigate = useNavigate();
   const [tab, setTab] = useState("today");
+  const [reloadKey, setReloadKey] = useState(0);
   const [appointments, setAppointments] = useState([]);
   const [status, setStatus] = useState("loading");
 
@@ -35,31 +37,28 @@ export default function Appointments() {
     return () => {
       isMounted = false;
     };
-  }, [tab]);
+  }, [tab, reloadKey]);
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Patient Appointments</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Manage your daily clinic calendar, view upcoming consults, and review past visits.
-        </p>
-      </div>
+      <PageHeader
+        title="Patient Appointments"
+        subtitle="Manage your daily clinic calendar, view upcoming consults, and review past visits."
+      />
 
-      {/* Glass Pill Tabs */}
-      <div className="inline-flex flex-wrap rounded-2xl border border-white/60 bg-white/70 p-1.5 shadow-glass-sm backdrop-blur-md">
+      <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-[#6BA3BE]/25 bg-[#032F30]/65 p-1.5 shadow-glass-sm backdrop-blur-xl">
         {TABS.map((t) => {
           const Icon = t.icon;
           const isActive = tab === t.key;
           return (
             <button
               key={t.key}
+              type="button"
               onClick={() => setTab(t.key)}
               className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all duration-150 sm:text-sm ${
                 isActive
-                  ? "bg-clinic-600 text-white shadow-clinic"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  ? "bg-gradient-to-r from-[#0A7075] to-[#0C969C] text-white shadow-teal-glow"
+                  : "text-[#B8CDD7] hover:bg-white/[0.08] hover:text-white"
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -69,7 +68,6 @@ export default function Appointments() {
         })}
       </div>
 
-      {/* Appointments List */}
       <div className="space-y-3">
         {status === "loading" && <LoadingState label="Loading patient appointments..." />}
 
@@ -77,7 +75,7 @@ export default function Appointments() {
           <ErrorState
             title="Failed to load appointments"
             description="We were unable to retrieve your appointment roster. Please try again."
-            onRetry={() => setTab((t) => t)}
+            onRetry={() => setReloadKey((k) => k + 1)}
           />
         )}
 

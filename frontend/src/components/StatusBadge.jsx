@@ -3,23 +3,23 @@ import { APPOINTMENT_STATUS } from "../utils/constants";
 
 const STYLES = {
   [APPOINTMENT_STATUS.BOOKED]:
-    "bg-amber-50 text-amber-700 border border-amber-200 ring-1 ring-amber-100",
+    "bg-amber-500/15 text-amber-200 border border-amber-400/35",
   [APPOINTMENT_STATUS.CONFIRMED]:
-    "bg-blue-50 text-blue-700 border border-blue-200 ring-1 ring-blue-100",
+    "bg-[#0C969C]/20 text-[#97C3D6] border border-[#0C969C]/45",
   [APPOINTMENT_STATUS.IN_CONSULTATION]:
-    "bg-purple-50 text-purple-700 border border-purple-200 ring-1 ring-purple-100",
+    "bg-[#6BA3BE]/20 text-[#E4F0F5] border border-[#6BA3BE]/45",
   [APPOINTMENT_STATUS.COMPLETED]:
-    "bg-clinic-50 text-clinic-700 border border-clinic-200 ring-1 ring-clinic-100",
+    "bg-emerald-500/15 text-emerald-200 border border-emerald-400/35",
   [APPOINTMENT_STATUS.CANCELLED]:
-    "bg-red-50 text-red-700 border border-red-200 ring-1 ring-red-100",
+    "bg-rose-500/15 text-rose-200 border border-rose-400/35",
 };
 
 const DOTS = {
-  [APPOINTMENT_STATUS.BOOKED]: "bg-amber-500",
-  [APPOINTMENT_STATUS.CONFIRMED]: "bg-blue-500",
-  [APPOINTMENT_STATUS.IN_CONSULTATION]: "bg-purple-500",
-  [APPOINTMENT_STATUS.COMPLETED]: "bg-clinic-500",
-  [APPOINTMENT_STATUS.CANCELLED]: "bg-red-500",
+  [APPOINTMENT_STATUS.BOOKED]: "bg-amber-400",
+  [APPOINTMENT_STATUS.CONFIRMED]: "bg-[#0C969C]",
+  [APPOINTMENT_STATUS.IN_CONSULTATION]: "bg-[#6BA3BE]",
+  [APPOINTMENT_STATUS.COMPLETED]: "bg-emerald-400",
+  [APPOINTMENT_STATUS.CANCELLED]: "bg-rose-400",
 };
 
 const LABELS = {
@@ -31,13 +31,13 @@ const LABELS = {
 };
 
 export default function StatusBadge({ status }) {
-  const style = STYLES[status] || "bg-slate-100 text-slate-600 border border-slate-200";
-  const dotColor = DOTS[status] || "bg-slate-400";
+  const style = STYLES[status] || "bg-[#274D60]/40 text-[#D7E5EC] border border-[#6BA3BE]/30";
+  const dotColor = DOTS[status] || "bg-[#6BA3BE]";
   const label = LABELS[status] || status;
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${style}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold backdrop-blur-md ${style}`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} />
       {label}

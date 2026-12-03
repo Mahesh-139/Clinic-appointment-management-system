@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useContext } from "react";
+import React, { useEffect, useState, useContext, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -9,8 +9,12 @@ import {
   Sparkles,
   CalendarDays,
   FilePlus,
+  ArrowRight,
 } from "lucide-react";
 import Button from "../../components/Button.jsx";
+import PageHeader from "../../components/PageHeader.jsx";
+import GlassPanel from "../../components/GlassPanel.jsx";
+import GlassCalendar from "../../components/GlassCalendar.jsx";
 import AppointmentCard from "../../components/AppointmentCard.jsx";
 import LoadingState from "../../components/LoadingState.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
@@ -18,12 +22,20 @@ import { AuthContext } from "../../context/AuthContext.jsx";
 import { getDoctorAppointments, getDoctorStats } from "../../services/doctorService.js";
 import { fadeInUp, staggerFast } from "../../components/animations/variants.js";
 
+const SCOPE_TABS = [
+  { id: "today", label: "Today" },
+  { id: "upcoming", label: "Upcoming" },
+  { id: "pending", label: "Pending" },
+  { id: "completed", label: "Completed" },
+];
+
 export default function DoctorDashboard() {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   const [activeScope, setActiveScope] = useState("today");
   const [appointments, setAppointments] = useState([]);
   const [stats, setStats] = useState(null);
+  const [selectedCalDate, setSelectedCalDate] = useState("");
   const [status, setStatus] = useState("loading");
 
   useEffect(() => {
@@ -41,6 +53,7 @@ export default function DoctorDashboard() {
   useEffect(() => {
     let isMounted = true;
     setStatus("loading");
+    setSelectedCalDate("");
     getDoctorAppointments({ scope: activeScope })
       .then((data) => {
         if (!isMounted) return;
@@ -54,209 +67,292 @@ export default function DoctorDashboard() {
   }, [activeScope]);
 
   const doctorName = user?.full_name || user?.fullName || "Doctor";
+  const displayDoctorName = doctorName.startsWith("Dr.") ? doctorName : `Dr. ${doctorName}`;
+
+  const todayCount = stats?.today_count ?? (activeScope === "today" ? appointments.length : 0);
+  const upcomingCount = stats?.upcoming_count ?? 0;
+  const completedCount = stats?.completed_count ?? 0;
+  const totalSummaryVisits = todayCount + upcomingCount + completedCount;
+
+  const appointmentDates = useMemo(
+    () =>
+      appointments
+        .map((a) => String(a.appointment_date || a.appointmentDate || a.date || "").slice(0, 10))
+        .filter(Boolean),
+    [appointments]
+  );
+
+  const visibleAppointments = useMemo(() => {
+    if (!selectedCalDate) return appointments;
+    return appointments.filter(
+      (a) =>
+        String(a.appointment_date || a.appointmentDate || a.date || "").slice(0, 10) ===
+        selectedCalDate
+    );
+  }, [appointments, selectedCalDate]);
+
+  const statCards = [
+    {
+      label: "Today's Visits",
+      value: todayCount,
+      icon: Calendar,
+      scope: "today",
+    },
+    {
+      label: "Upcoming Visits",
+      value: upcomingCount,
+      icon: CalendarDays,
+      scope: "upcoming",
+    },
+    {
+      label: "Completed Visits",
+      value: completedCount,
+      icon: CheckCircle2,
+      scope: "completed",
+    },
+  ];
 
   return (
     <div className="space-y-8">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200/60 pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Good day, Dr. {doctorName}
-            </h1>
-            <Sparkles className="h-5 w-5 text-clinic-500" />
-          </div>
-          <p className="mt-1 text-sm text-slate-500">
-            Practice management dashboard, real-time consultation queue, and patient records.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link to="/doctor/availability">
-            <Button variant="secondary" size="sm" leftIcon={<Clock className="h-4 w-4" />}>
-              Manage Availability
-            </Button>
-          </Link>
-          <Link to="/doctor/prescriptions">
-            <Button variant="primary" size="sm" leftIcon={<FilePlus className="h-4 w-4" />}>
-              Issue Prescription
-            </Button>
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title={`Good day, ${displayDoctorName}`}
+        badge={<Sparkles className="h-5 w-5 text-[#0C969C]" />}
+        subtitle="Practice management dashboard, real-time consultation queue, and patient records."
+        action={
+          <>
+            <Link to="/doctor/availability">
+              <Button variant="secondary" size="sm" leftIcon={<Clock className="h-4 w-4" />}>
+                Manage Availability
+              </Button>
+            </Link>
+            <Link to="/doctor/prescriptions">
+              <Button variant="primary" size="sm" leftIcon={<FilePlus className="h-4 w-4" />}>
+                Issue Prescription
+              </Button>
+            </Link>
+          </>
+        }
+      />
 
-      {/* Stats Cards */}
+      {/* KPI Stats Cards */}
       <motion.div
         initial="hidden"
         animate="visible"
         variants={staggerFast}
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <motion.div variants={fadeInUp}>
-          <div className="relative overflow-hidden rounded-2xl border border-white/60 bg-white/80 p-5 shadow-glass-sm backdrop-blur-md transition-all duration-200 hover:shadow-glass hover:-translate-y-0.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Today's Visits
-              </span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-clinic-50 text-clinic-600">
-                <Calendar className="h-4 w-4" />
+        {statCards.map((item) => {
+          const Icon = item.icon;
+          const isCurrent = activeScope === item.scope;
+          return (
+            <motion.div key={item.label} variants={fadeInUp}>
+              <div className="stat-card transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0C969C]/45 hover:shadow-glass">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#89AAB9]">
+                    {item.label}
+                  </span>
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#0A7075] to-[#0C969C] text-white shadow-teal-glow">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                </div>
+                <div className="mt-4 flex items-baseline justify-between">
+                  <p className="font-display text-3xl font-extrabold text-white">{item.value}</p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveScope(item.scope)}
+                    className={`inline-flex items-center gap-1 text-xs font-semibold transition-colors ${
+                      isCurrent ? "text-[#0C969C] underline" : "text-[#6BA3BE] hover:text-white"
+                    }`}
+                  >
+                    Filter
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
               </div>
-            </div>
-            <div className="mt-3 flex items-baseline justify-between">
-              <p className="text-3xl font-extrabold text-slate-900">
-                {stats?.today_count ?? (activeScope === "today" ? appointments.length : 0)}
-              </p>
-              <button
-                onClick={() => setActiveScope("today")}
-                className={`text-xs font-bold ${
-                  activeScope === "today" ? "text-clinic-800" : "text-clinic-600 hover:text-clinic-800"
-                }`}
-              >
-                Filter →
-              </button>
-            </div>
-          </div>
-        </motion.div>
+            </motion.div>
+          );
+        })}
 
         <motion.div variants={fadeInUp}>
-          <div className="relative overflow-hidden rounded-2xl border border-white/60 bg-white/80 p-5 shadow-glass-sm backdrop-blur-md transition-all duration-200 hover:shadow-glass hover:-translate-y-0.5">
+          <div className="stat-card transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0C969C]/45 hover:shadow-glass">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Upcoming Visits
-              </span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                <CalendarDays className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-3 flex items-baseline justify-between">
-              <p className="text-3xl font-extrabold text-slate-900">
-                {stats?.upcoming_count ?? 0}
-              </p>
-              <button
-                onClick={() => setActiveScope("upcoming")}
-                className={`text-xs font-bold ${
-                  activeScope === "upcoming" ? "text-clinic-800" : "text-clinic-600 hover:text-clinic-800"
-                }`}
-              >
-                Filter →
-              </button>
-            </div>
-          </div>
-        </motion.div>
-
-        <motion.div variants={fadeInUp}>
-          <div className="relative overflow-hidden rounded-2xl border border-white/60 bg-white/80 p-5 shadow-glass-sm backdrop-blur-md transition-all duration-200 hover:shadow-glass hover:-translate-y-0.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Completed Visits
-              </span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-50 text-purple-600">
-                <CheckCircle2 className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-3 flex items-baseline justify-between">
-              <p className="text-3xl font-extrabold text-slate-900">
-                {stats?.completed_count ?? 0}
-              </p>
-              <button
-                onClick={() => setActiveScope("completed")}
-                className={`text-xs font-bold ${
-                  activeScope === "completed" ? "text-clinic-800" : "text-clinic-600 hover:text-clinic-800"
-                }`}
-              >
-                Filter →
-              </button>
-            </div>
-          </div>
-        </motion.div>
-
-        <motion.div variants={fadeInUp}>
-          <div className="relative overflow-hidden rounded-2xl border border-white/60 bg-white/80 p-5 shadow-glass-sm backdrop-blur-md transition-all duration-200 hover:shadow-glass hover:-translate-y-0.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#89AAB9]">
                 Patients Treated
               </span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#6BA3BE]/30 bg-[#274D60]/60 text-[#6BA3BE]">
                 <Users className="h-4 w-4" />
               </div>
             </div>
-            <div className="mt-3 flex items-baseline justify-between">
-              <p className="text-3xl font-extrabold text-slate-900">
+            <div className="mt-4 flex items-baseline justify-between">
+              <p className="font-display text-3xl font-extrabold text-white">
                 {stats?.total_patients ?? 0}
               </p>
               <Link
                 to="/doctor/prescriptions"
-                className="text-xs font-semibold text-clinic-600 hover:text-clinic-800"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#6BA3BE] hover:text-white"
               >
-                {stats?.total_prescriptions ?? 0} Rx files →
+                {stats?.total_prescriptions ?? 0} Rx files
+                <ArrowRight className="h-3 w-3" />
               </Link>
             </div>
           </div>
         </motion.div>
       </motion.div>
 
-      {/* Appointments Section with Scope Tabs */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <h2 className="text-lg font-bold text-slate-900">Appointment Queue</h2>
+      {/* Proportional Practice Overview Bar */}
+      {totalSummaryVisits > 0 && (
+        <GlassPanel padding="p-5" className="rounded-2xl">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#D7E5EC]">
+            <span>Practice Appointment Distribution</span>
+            <span className="text-[#89AAB9]">{totalSummaryVisits} tracked visits</span>
+          </div>
+          <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-[#031716]/70">
+            {todayCount > 0 && (
+              <div
+                style={{ width: `${(todayCount / totalSummaryVisits) * 100}%` }}
+                className="bg-[#0C969C]"
+                title={`Today: ${todayCount}`}
+              />
+            )}
+            {upcomingCount > 0 && (
+              <div
+                style={{ width: `${(upcomingCount / totalSummaryVisits) * 100}%` }}
+                className="bg-[#6BA3BE]"
+                title={`Upcoming: ${upcomingCount}`}
+              />
+            )}
+            {completedCount > 0 && (
+              <div
+                style={{ width: `${(completedCount / totalSummaryVisits) * 100}%` }}
+                className="bg-emerald-400"
+                title={`Completed: ${completedCount}`}
+              />
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-4 text-xs text-[#B8CDD7]">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#0C969C]" />
+              Today ({todayCount})
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#6BA3BE]" />
+              Upcoming ({upcomingCount})
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              Completed ({completedCount})
+            </span>
+          </div>
+        </GlassPanel>
+      )}
 
-          {/* Scope Filters */}
-          <div className="inline-flex rounded-2xl border border-white/60 bg-white/70 p-1 shadow-glass-sm backdrop-blur-md">
-            {[
-              { id: "today", label: "Today" },
-              { id: "upcoming", label: "Upcoming" },
-              { id: "pending", label: "Pending" },
-              { id: "completed", label: "Completed" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveScope(tab.id)}
-                className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all duration-150 ${
-                  activeScope === tab.id
-                    ? "bg-clinic-600 text-white shadow-clinic"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                }`}
+      {/* Main Grid: Appointment Queue + Schedule Calendar */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-7">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <h2 className="text-lg font-bold text-white">
+              {selectedCalDate ? `Queue on ${selectedCalDate}` : "Appointment Queue"}
+            </h2>
+
+            <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-[#6BA3BE]/25 bg-[#032F30]/65 p-1 shadow-glass-sm backdrop-blur-xl">
+              {SCOPE_TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveScope(tab.id)}
+                  className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all duration-150 ${
+                    activeScope === tab.id
+                      ? "bg-gradient-to-r from-[#0A7075] to-[#0C969C] text-white shadow-teal-glow"
+                      : "text-[#B8CDD7] hover:bg-white/[0.08] hover:text-white"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {status === "loading" && <LoadingState label="Loading appointments..." />}
+
+            {status === "empty" || (status === "success" && visibleAppointments.length === 0) ? (
+              <EmptyState
+                title={
+                  selectedCalDate
+                    ? `No ${activeScope} visits on ${selectedCalDate}`
+                    : `No ${activeScope} appointments`
+                }
+                description={
+                  selectedCalDate
+                    ? "Select another highlighted date or clear the calendar filter."
+                    : activeScope === "today"
+                    ? "You have no appointments scheduled for today."
+                    : activeScope === "upcoming"
+                    ? "No upcoming future appointments scheduled."
+                    : activeScope === "pending"
+                    ? "No pending unconfirmed appointments."
+                    : "No completed appointments yet."
+                }
+                action={
+                  selectedCalDate ? (
+                    <Button variant="secondary" size="sm" onClick={() => setSelectedCalDate("")}>
+                      Clear date filter
+                    </Button>
+                  ) : null
+                }
+              />
+            ) : null}
+
+            {status === "success" && visibleAppointments.length > 0 && (
+              <motion.div
+                initial="hidden"
+                animate="visible"
+                variants={staggerFast}
+                className="space-y-3"
               >
-                {tab.label}
-              </button>
-            ))}
+                {visibleAppointments.map((appt) => (
+                  <motion.div key={appt.id} variants={fadeInUp}>
+                    <AppointmentCard
+                      appointment={appt}
+                      onClick={() => navigate(`/doctor/appointments/${appt.id}`)}
+                    />
+                  </motion.div>
+                ))}
+              </motion.div>
+            )}
           </div>
         </div>
 
-        <div className="space-y-3">
-          {status === "loading" && <LoadingState label="Loading appointments..." />}
+        {/* Modern Schedule Calendar */}
+        <div className="space-y-3 lg:col-span-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-white">Clinic Calendar</h2>
+            {selectedCalDate && (
+              <button
+                type="button"
+                onClick={() => setSelectedCalDate("")}
+                className="text-xs font-semibold text-[#0C969C] hover:text-white"
+              >
+                Show all
+              </button>
+            )}
+          </div>
 
-          {status === "empty" && (
-            <EmptyState
-              title={`No ${activeScope} appointments`}
-              description={
-                activeScope === "today"
-                  ? "You have no appointments scheduled for today."
-                  : activeScope === "upcoming"
-                  ? "No upcoming future appointments scheduled."
-                  : activeScope === "pending"
-                  ? "No pending unconfirmed appointments."
-                  : "No completed appointments yet."
-              }
-            />
-          )}
-
-          {status === "success" && (
-            <motion.div
-              initial="hidden"
-              animate="visible"
-              variants={staggerFast}
-              className="space-y-3"
-            >
-              {appointments.map((appt) => (
-                <motion.div key={appt.id} variants={fadeInUp}>
-                  <AppointmentCard
-                    appointment={appt}
-                    onClick={() => navigate(`/doctor/appointments/${appt.id}`)}
-                  />
-                </motion.div>
-              ))}
-            </motion.div>
-          )}
+          <GlassCalendar
+            compact
+            value={selectedCalDate}
+            onChange={(d) => setSelectedCalDate((prev) => (prev === d ? "" : d))}
+            highlightedDates={appointmentDates}
+            legend={
+              <div className="flex items-center justify-between text-[11px] text-[#89AAB9]">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#0C969C]" />
+                  Visits in {activeScope}
+                </span>
+                <span>Click date to filter</span>
+              </div>
+            }
+          />
         </div>
       </div>
     </div>

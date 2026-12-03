@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Search, Filter, ArrowUpDown, Calendar as CalendarIcon } from "lucide-react";
 import Input from "../../components/Input.jsx";
+import PageHeader from "../../components/PageHeader.jsx";
+import GlassPanel from "../../components/GlassPanel.jsx";
 import DoctorCard from "../../components/DoctorCard.jsx";
 import LoadingState from "../../components/LoadingState.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
@@ -43,6 +45,7 @@ export default function FindDoctors() {
   const [specialization, setSpecialization] = useState("");
   const [sortBy, setSortBy] = useState("");
   const [availableDay, setAvailableDay] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const [doctors, setDoctors] = useState([]);
   const [status, setStatus] = useState("loading");
   const debounceRef = useRef(null);
@@ -73,41 +76,36 @@ export default function FindDoctors() {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [query, specialization, sortBy, availableDay]);
+  }, [query, specialization, sortBy, availableDay, reloadKey]);
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Find a Doctor</h1>
-          <span className="rounded-full bg-clinic-50 px-2.5 py-0.5 text-xs font-semibold text-clinic-700 border border-clinic-200">
+      <PageHeader
+        title="Find a Doctor"
+        badge={
+          <span className="rounded-full border border-[#6BA3BE]/30 bg-[#032F30]/75 px-3 py-1 text-xs font-semibold text-[#97C3D6]">
             Certified Physicians
           </span>
-        </div>
-        <p className="mt-1 text-sm text-slate-500">
-          Search qualified practitioners by medical specialization, sort by clinical experience, or filter by weekly availability.
-        </p>
-      </div>
+        }
+        subtitle="Search qualified practitioners by medical specialization, sort by clinical experience, or filter by weekly availability."
+      />
 
-      {/* Filter Glass Panel */}
-      <div className="rounded-2xl border border-white/60 bg-white/80 p-5 shadow-glass-sm backdrop-blur-md">
+      <GlassPanel padding="p-5 sm:p-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label htmlFor="search-input" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Doctor Name
-            </label>
-            <Input
-              id="search-input"
-              placeholder="Search Dr. Name..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              leftIcon={<Search className="h-4 w-4" />}
-            />
-          </div>
+          <Input
+            id="search-input"
+            label="Doctor Name"
+            placeholder="Search Dr. Name..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            leftIcon={<Search className="h-4 w-4" />}
+          />
 
           <div>
-            <label htmlFor="spec-select" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <label
+              htmlFor="spec-select"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#B8CDD7]"
+            >
               Specialization
             </label>
             <div className="relative">
@@ -115,7 +113,7 @@ export default function FindDoctors() {
                 id="spec-select"
                 value={specialization}
                 onChange={(e) => setSpecialization(e.target.value)}
-                className="input-field cursor-pointer"
+                className="input-field cursor-pointer pr-10"
               >
                 <option value="">All specializations</option>
                 {SPECIALIZATIONS.map((s) => (
@@ -124,14 +122,17 @@ export default function FindDoctors() {
                   </option>
                 ))}
               </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400">
+              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-[#6BA3BE]">
                 <Filter className="h-4 w-4" />
               </div>
             </div>
           </div>
 
           <div>
-            <label htmlFor="sort-select" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <label
+              htmlFor="sort-select"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#B8CDD7]"
+            >
               Sort By
             </label>
             <div className="relative">
@@ -139,7 +140,7 @@ export default function FindDoctors() {
                 id="sort-select"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="input-field cursor-pointer"
+                className="input-field cursor-pointer pr-10"
               >
                 <option value="">Default order</option>
                 <option value="experience_desc">Experience: High to Low</option>
@@ -147,14 +148,17 @@ export default function FindDoctors() {
                 <option value="name_asc">Name: A to Z</option>
                 <option value="name_desc">Name: Z to A</option>
               </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400">
+              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-[#6BA3BE]">
                 <ArrowUpDown className="h-4 w-4" />
               </div>
             </div>
           </div>
 
           <div>
-            <label htmlFor="day-select" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <label
+              htmlFor="day-select"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#B8CDD7]"
+            >
               Available Day
             </label>
             <div className="relative">
@@ -162,7 +166,7 @@ export default function FindDoctors() {
                 id="day-select"
                 value={availableDay}
                 onChange={(e) => setAvailableDay(e.target.value)}
-                className="input-field cursor-pointer"
+                className="input-field cursor-pointer pr-10"
               >
                 {DAYS.map((d) => (
                   <option key={d.label} value={d.value}>
@@ -170,15 +174,14 @@ export default function FindDoctors() {
                   </option>
                 ))}
               </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400">
+              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-[#6BA3BE]">
                 <CalendarIcon className="h-4 w-4" />
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </GlassPanel>
 
-      {/* Doctor Cards List */}
       <div className="space-y-3">
         {status === "loading" && <LoadingState label="Loading doctors..." />}
 
@@ -186,7 +189,7 @@ export default function FindDoctors() {
           <ErrorState
             title="Failed to load doctors"
             description="We couldn't retrieve the doctor directory. Please try again."
-            onRetry={() => setQuery((q) => q)}
+            onRetry={() => setReloadKey((k) => k + 1)}
           />
         )}
 

@@ -11,14 +11,18 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import Button from "../../components/Button.jsx";
+import GlassPanel from "../../components/GlassPanel.jsx";
 import LoadingState from "../../components/LoadingState.jsx";
 import ErrorState from "../../components/ErrorState.jsx";
 import { getDoctorProfile } from "../../services/doctorService.js";
+import { useAuth } from "../../hooks/useAuth.js";
+import { ROLES, resolveMediaUrl } from "../../utils/constants.js";
 import { fadeInUp } from "../../components/animations/variants.js";
 
 export default function DoctorDetail() {
   const { doctorId } = useParams();
   const navigate = useNavigate();
+  const { isAuthenticated, role } = useAuth();
   const [doctor, setDoctor] = useState(null);
   const [status, setStatus] = useState("loading");
 
@@ -38,7 +42,7 @@ export default function DoctorDetail() {
 
   if (status === "loading") {
     return (
-      <div className="min-h-screen bg-slate-50 py-16">
+      <div className="min-h-[70vh] py-16">
         <LoadingState label="Loading doctor details..." />
       </div>
     );
@@ -46,14 +50,17 @@ export default function DoctorDetail() {
 
   if (status === "error") {
     return (
-      <div className="min-h-screen bg-slate-50 py-16">
+      <div className="min-h-[70vh] py-16">
         <div className="section-container max-w-xl">
           <ErrorState
             title="Doctor profile not found"
             description="We were unable to load this physician profile. It may have been deactivated or the link is incorrect."
             onRetry={() => {
               setStatus("loading");
-              getDoctorProfile(doctorId).then(setDoctor).then(() => setStatus("success")).catch(() => setStatus("error"));
+              getDoctorProfile(doctorId)
+                .then(setDoctor)
+                .then(() => setStatus("success"))
+                .catch(() => setStatus("error"));
             }}
           />
         </div>
@@ -62,6 +69,7 @@ export default function DoctorDetail() {
   }
 
   const name = doctor?.full_name || "Doctor Profile";
+  const photoUrl = resolveMediaUrl(doctor?.photo_url);
   const initials = name
     .split(" ")
     .map((n) => n[0])
@@ -70,124 +78,148 @@ export default function DoctorDetail() {
     .toUpperCase();
 
   return (
-    <div className="min-h-screen bg-slate-50 py-12 sm:py-16">
+    <div className="min-h-screen py-12 sm:py-16">
       <div className="section-container max-w-3xl">
-        {/* Back navigation */}
         <button
+          type="button"
           onClick={() => navigate(-1)}
-          className="mb-6 inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900"
+          className="mb-6 inline-flex items-center gap-2 rounded-xl border border-[#6BA3BE]/25 bg-[#032F30]/65 px-3.5 py-2 text-sm font-semibold text-[#E4F0F5] backdrop-blur-md transition-colors hover:border-[#0C969C] hover:bg-[#0A7075]/40 hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Doctors
         </button>
 
-        {/* Doctor Hero Card */}
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={fadeInUp}
-          className="rounded-3xl border border-white/60 bg-white/85 p-8 shadow-glass backdrop-blur-md"
-        >
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex items-start gap-5">
-              {/* Avatar */}
-              <div className="relative h-20 w-20 flex-shrink-0">
-                <div className="h-20 w-20 overflow-hidden rounded-2xl bg-gradient-to-br from-clinic-100 to-clinic-200 ring-4 ring-clinic-50">
-                  {doctor?.photo_url ? (
-                    <img src={doctor.photo_url} alt={name} className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-clinic-700">
-                      {initials}
-                    </div>
-                  )}
-                </div>
-                <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-2 border-white bg-emerald-500" />
-              </div>
-
-              {/* Title & Specs */}
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-2xl font-bold text-slate-900">{name}</h1>
-                  <span className="inline-flex items-center text-clinic-600" title="Verified Physician">
-                    <CheckCircle2 className="h-5 w-5 fill-clinic-50" />
-                  </span>
-                </div>
-                <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-clinic-600">
-                  <Stethoscope className="h-4 w-4" />
-                  {doctor?.specialization || "General Medicine"}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  License &amp; credentials verified by ClinicCare Medical Board
-                </p>
-              </div>
+        <motion.div initial="hidden" animate="visible" variants={fadeInUp}>
+          <GlassPanel padding="p-0" tone="strong" className="overflow-hidden">
+            {/* Clinic Environment Banner */}
+            <div className="relative h-28 overflow-hidden border-b border-[#6BA3BE]/20 sm:h-32">
+              <img
+                src="/images/clinic-exam-room.jpg"
+                alt="Modern clinical examination environment"
+                className="h-full w-full object-cover object-center opacity-75 brightness-75"
+              />
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(180deg, rgba(3,23,22,0.35) 0%, rgba(3,47,48,0.82) 100%)",
+                }}
+              />
             </div>
 
-            <div className="flex flex-shrink-0 items-center gap-2 sm:self-start">
-              <span className="inline-flex items-center gap-1 rounded-full bg-clinic-50 px-3 py-1 text-xs font-semibold text-clinic-700 border border-clinic-200">
+            <div className="p-7 sm:p-8">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex items-start gap-5">
+                <div className="relative -mt-14 h-20 w-20 flex-shrink-0 sm:-mt-16">
+                  <div className="h-20 w-20 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0A7075] to-[#274D60] ring-4 ring-[#032F30] shadow-glass">
+                    {photoUrl ? (
+                      <img src={photoUrl} alt={name} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-white">
+                        {initials}
+                      </div>
+                    )}
+                  </div>
+                  <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-2 border-[#032F30] bg-emerald-400" />
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-2xl font-bold text-white">{name}</h1>
+                    <CheckCircle2 className="h-5 w-5 text-[#0C969C]" />
+                  </div>
+                  <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[#0C969C]">
+                    <Stethoscope className="h-4 w-4" />
+                    {doctor?.specialization || "General Medicine"}
+                  </p>
+                  <p className="mt-1 text-xs text-[#89AAB9]">
+                    Registered ClinicCare Practitioner
+                  </p>
+                </div>
+              </div>
+
+              <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-[#0C969C]/40 bg-[#0A7075]/30 px-3 py-1 text-xs font-semibold text-[#97C3D6]">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Active Practitioner
               </span>
             </div>
-          </div>
 
-          {/* Key Qualifications Grid */}
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3 border-y border-slate-100 py-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-clinic-50 text-clinic-600">
-                <Award className="h-5 w-5" />
+            <div className="mt-8 grid grid-cols-1 gap-4 border-y border-[#6BA3BE]/20 py-6 sm:grid-cols-3">
+              <div className="flex items-center gap-3 rounded-2xl border border-[#6BA3BE]/20 bg-[#031716]/45 p-3.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0A7075]/35 text-[#0C969C]">
+                  <Award className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-[#89AAB9]">Qualification</p>
+                  <p className="text-sm font-bold text-white">
+                    {doctor?.qualification || "Medical Practitioner"}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-xs text-slate-400 font-medium">Qualification</p>
-                <p className="text-sm font-bold text-slate-800">{doctor?.qualification || "MD / MBBS"}</p>
+
+              <div className="flex items-center gap-3 rounded-2xl border border-[#6BA3BE]/20 bg-[#031716]/45 p-3.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#274D60]/55 text-[#6BA3BE]">
+                  <Briefcase className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-[#89AAB9]">Experience</p>
+                  <p className="text-sm font-bold text-white">
+                    {doctor?.experience_years != null
+                      ? `${doctor.experience_years} Years`
+                      : "Experienced"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 rounded-2xl border border-[#6BA3BE]/20 bg-[#031716]/45 p-3.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0A7075]/35 text-[#6BA3BE]">
+                  <Clock className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-[#89AAB9]">Consultation</p>
+                  <p className="text-sm font-bold text-white">
+                    {doctor?.consultation_info || "In-person Clinical"}
+                  </p>
+                </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                <Briefcase className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-xs text-slate-400 font-medium">Experience</p>
-                <p className="text-sm font-bold text-slate-800">
-                  {doctor?.experience_years ? `${doctor.experience_years} Years` : "Experienced"}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
-                <Clock className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-xs text-slate-400 font-medium">Consultation Type</p>
-                <p className="text-sm font-bold text-slate-800">{doctor?.consultation_info || "In-person Clinical"}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Booking Action Box */}
-          <div className="mt-8 rounded-2xl border border-clinic-200 bg-gradient-to-br from-clinic-50/50 via-white to-clinic-50/20 p-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Schedule an appointment</h3>
-                <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-                  Sign in or create a patient account to choose an available date and time slot.
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <Link to="/login">
-                  <Button variant="primary" size="md">
-                    Log in to Book
-                  </Button>
-                </Link>
-                <Link to="/register?role=patient">
-                  <Button variant="secondary" size="md">
-                    Register
-                  </Button>
-                </Link>
+            <div className="mt-8 rounded-2xl border border-[#0C969C]/35 bg-[#0A7075]/20 p-6">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div>
+                  <h3 className="text-base font-bold text-white">Schedule an appointment</h3>
+                  <p className="mt-1 text-xs text-[#B8CDD7] sm:text-sm">
+                    {isAuthenticated && role === ROLES.PATIENT
+                      ? "Choose an available date and consultation time slot with this physician."
+                      : "Sign in or create a patient account to choose an available date and time slot."}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  {isAuthenticated && role === ROLES.PATIENT ? (
+                    <Link to={`/patient/book/${doctorId}`}>
+                      <Button variant="primary" size="md">
+                        Book Appointment
+                      </Button>
+                    </Link>
+                  ) : (
+                    <>
+                      <Link to="/login">
+                        <Button variant="primary" size="md">
+                          Log in to Book
+                        </Button>
+                      </Link>
+                      <Link to="/register?role=patient">
+                        <Button variant="secondary" size="md">
+                          Register
+                        </Button>
+                      </Link>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+            </div>
+          </GlassPanel>
         </motion.div>
       </div>
     </div>

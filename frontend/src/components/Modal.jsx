@@ -4,13 +4,14 @@ import { X } from "lucide-react";
 import { modalOverlay, modalPanel } from "./animations/variants.js";
 
 /**
- * Premium glass modal with smooth enter/exit animations.
+ * Dark frosted glass modal dialog with smooth enter/exit transitions.
  */
 export default function Modal({ isOpen, onClose, title, children, size = "md" }) {
-  // Close on Escape key
   useEffect(() => {
     if (!isOpen) return;
-    const handler = (e) => { if (e.key === "Escape") onClose(); };
+    const handler = (e) => {
+      if (e.key === "Escape") onClose();
+    };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
   }, [isOpen, onClose]);
@@ -33,12 +34,12 @@ export default function Modal({ isOpen, onClose, title, children, size = "md" })
           exit="exit"
           onClick={onClose}
         >
-          {/* Backdrop */}
-          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
+          {/* Deep Dark Teal Backdrop */}
+          <div className="absolute inset-0 bg-[#031716]/80 backdrop-blur-md" />
 
-          {/* Panel */}
+          {/* Frosted Glass Panel */}
           <motion.div
-            className={`relative w-full ${sizes[size] || sizes.md} rounded-2xl border border-white/20 bg-white/90 p-6 shadow-glass-lg backdrop-blur-md`}
+            className={`relative w-full ${sizes[size] || sizes.md} rounded-3xl border border-[#6BA3BE]/30 bg-[#032F30]/90 p-6 sm:p-7 text-[#EEF5F8] shadow-glass-lg backdrop-blur-xl`}
             variants={modalPanel}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
@@ -46,14 +47,15 @@ export default function Modal({ isOpen, onClose, title, children, size = "md" })
             aria-labelledby={title ? "modal-title" : undefined}
           >
             {title && (
-              <div className="mb-5 flex items-center justify-between">
-                <h2 id="modal-title" className="text-lg font-semibold text-slate-900">
+              <div className="mb-5 flex items-center justify-between border-b border-[#6BA3BE]/20 pb-3.5">
+                <h2 id="modal-title" className="text-lg font-bold text-white">
                   {title}
                 </h2>
                 <button
+                  type="button"
                   onClick={onClose}
                   aria-label="Close dialog"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                  className="flex h-8 w-8 items-center justify-center rounded-xl text-[#89AAB9] transition-colors hover:bg-white/10 hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>

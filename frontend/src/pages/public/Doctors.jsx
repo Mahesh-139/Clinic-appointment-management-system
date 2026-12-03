@@ -1,12 +1,19 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Search, Filter, Calendar as CalendarIcon, ArrowUpDown, Stethoscope } from "lucide-react";
+import {
+  Search,
+  Filter,
+  Calendar as CalendarIcon,
+  ArrowUpDown,
+  Stethoscope,
+} from "lucide-react";
 import DoctorCard from "../../components/DoctorCard.jsx";
 import LoadingState from "../../components/LoadingState.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
 import ErrorState from "../../components/ErrorState.jsx";
 import Input from "../../components/Input.jsx";
+import GlassPanel from "../../components/GlassPanel.jsx";
 import { searchDoctors } from "../../services/doctorService.js";
 import { fadeInUp, staggerFast } from "../../components/animations/variants.js";
 
@@ -56,51 +63,49 @@ export default function Doctors() {
   }, [fetchDoctors]);
 
   return (
-    <div className="min-h-screen bg-slate-50 py-12 sm:py-16">
+    <div className="min-h-screen py-12 sm:py-16">
       <div className="section-container">
         {/* Header */}
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-clinic-200 bg-clinic-50 px-3.5 py-1 text-xs font-semibold text-clinic-700">
-            <Stethoscope className="h-3.5 w-3.5" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#6BA3BE]/25 bg-[#032F30]/65 px-4 py-1.5 text-xs font-semibold text-[#6BA3BE] backdrop-blur-md">
+            <Stethoscope className="h-3.5 w-3.5 text-[#0C969C]" />
             Medical Directory
           </span>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
             Find the right doctor for your care
           </h1>
-          <p className="mt-4 text-base text-slate-600 leading-relaxed">
-            Browse certified physicians, search by clinical discipline or availability, and schedule your appointment online.
+          <p className="mt-4 text-base text-[#B8CDD7] leading-relaxed">
+            Browse registered physicians, search by clinical discipline or availability, and
+            schedule your appointment online.
           </p>
         </div>
 
-        {/* Filter Glass Panel */}
-        <div className="mt-10 rounded-3xl border border-white/60 bg-white/80 p-6 shadow-glass backdrop-blur-md">
+        {/* Frosted Glass Filter Panel */}
+        <GlassPanel padding="p-6" className="mt-10">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Input
+              id="doctor-search"
+              label="Doctor Name"
+              placeholder="Search Dr. Name..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              leftIcon={<Search className="h-4 w-4" />}
+            />
+
+            <Input
+              id="doctor-specialization"
+              label="Specialization"
+              placeholder="Cardiology, Dermatology..."
+              value={specialization}
+              onChange={(e) => setSpecialization(e.target.value)}
+              leftIcon={<Filter className="h-4 w-4" />}
+            />
+
             <div>
-              <label htmlFor="doctor-search" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600">
-                Doctor Name
-              </label>
-              <Input
-                id="doctor-search"
-                placeholder="Search Dr. Name..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                leftIcon={<Search className="h-4 w-4" />}
-              />
-            </div>
-            <div>
-              <label htmlFor="doctor-specialization" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600">
-                Specialization
-              </label>
-              <Input
-                id="doctor-specialization"
-                placeholder="Cardiology, Dermatology..."
-                value={specialization}
-                onChange={(e) => setSpecialization(e.target.value)}
-                leftIcon={<Filter className="h-4 w-4" />}
-              />
-            </div>
-            <div>
-              <label htmlFor="doctor-sort" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600">
+              <label
+                htmlFor="doctor-sort"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#B8CDD7]"
+              >
                 Sort Experience
               </label>
               <div className="relative">
@@ -108,7 +113,7 @@ export default function Doctors() {
                   id="doctor-sort"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="input-field cursor-pointer"
+                  className="input-field cursor-pointer pr-10"
                 >
                   <option value="">Default order</option>
                   <option value="experience_desc">Experience: High to Low</option>
@@ -116,13 +121,17 @@ export default function Doctors() {
                   <option value="name_asc">Name: A to Z</option>
                   <option value="name_desc">Name: Z to A</option>
                 </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400">
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-[#6BA3BE]">
                   <ArrowUpDown className="h-4 w-4" />
                 </div>
               </div>
             </div>
+
             <div>
-              <label htmlFor="doctor-day" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600">
+              <label
+                htmlFor="doctor-day"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#B8CDD7]"
+              >
                 Weekly Schedule
               </label>
               <div className="relative">
@@ -130,7 +139,7 @@ export default function Doctors() {
                   id="doctor-day"
                   value={availableDay}
                   onChange={(e) => setAvailableDay(e.target.value)}
-                  className="input-field cursor-pointer"
+                  className="input-field cursor-pointer pr-10"
                 >
                   {DAYS.map((d) => (
                     <option key={d.label} value={d.value}>
@@ -138,23 +147,25 @@ export default function Doctors() {
                     </option>
                   ))}
                 </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400">
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-[#6BA3BE]">
                   <CalendarIcon className="h-4 w-4" />
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </GlassPanel>
 
         {/* Directory Results */}
         <div className="mt-8 space-y-4">
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-sm font-semibold text-slate-700">
-              {status === "success" ? `${doctors.length} Doctors Available` : "Directory"}
+            <h2 className="text-sm font-semibold text-[#97C3D6]">
+              {status === "success"
+                ? `${doctors.length} ${doctors.length === 1 ? "Doctor" : "Doctors"} Available`
+                : "Directory"}
             </h2>
           </div>
 
-          {status === "loading" && <LoadingState label="Searching verified doctors..." />}
+          {status === "loading" && <LoadingState label="Searching doctors..." />}
 
           {status === "error" && (
             <ErrorState

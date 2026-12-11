@@ -43,8 +43,6 @@ export default function Register() {
     qualification: "",
     experienceYears: "",
     consultationInfo: "",
-    adminEmail: "",
-    adminPassword: "",
   });
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -77,12 +75,6 @@ export default function Register() {
       if (!isNonEmpty(form.specialization)) {
         nextErrors.specialization = "Specialization is required for doctors.";
       }
-      if (!isValidEmail(form.adminEmail)) {
-        nextErrors.adminEmail = "Admin email is required.";
-      }
-      if (!isNonEmpty(form.adminPassword)) {
-        nextErrors.adminPassword = "Admin password is required.";
-      }
     }
 
     setErrors(nextErrors);
@@ -113,8 +105,6 @@ export default function Register() {
           qualification: form.qualification.trim() || undefined,
           experience_years: form.experienceYears ? parseInt(form.experienceYears, 10) : undefined,
           consultation_info: form.consultationInfo.trim() || undefined,
-          admin_email: form.adminEmail.trim(),
-          admin_password: form.adminPassword,
         });
       }
 
@@ -122,7 +112,10 @@ export default function Register() {
         state: {
           registered: true,
           registeredRole: role,
-          message: `Account created successfully! Please log in as a ${role}.`,
+          message:
+            role === ROLES.DOCTOR
+              ? "Registration submitted! Your doctor account is pending administrator approval before login."
+              : "Account created successfully! Please log in as a patient.",
         },
       });
     } catch (err) {
@@ -318,41 +311,19 @@ export default function Register() {
                       </div>
                     </div>
 
-                    <div className="space-y-4 rounded-2xl border border-[#0C969C]/35 bg-[#0A7075]/20 p-4 sm:p-5">
+                    <div className="space-y-2 rounded-2xl border border-[#0C969C]/35 bg-[#0A7075]/20 p-4 sm:p-5">
                       <div className="flex items-start gap-2.5">
                         <ShieldCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#0C969C]" />
                         <div>
                           <p className="text-xs font-bold text-white">
-                            Admin Authorization Required
+                            Administrator Review Required
                           </p>
                           <p className="mt-0.5 text-xs text-[#B8CDD7]">
-                            Doctor registration requires administrator credentials for approval.
+                            Newly registered doctor accounts start with Pending status and must be
+                            approved by an administrator before accessing the Doctor portal or
+                            receiving patient appointments.
                           </p>
                         </div>
-                      </div>
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <Input
-                          id="adminEmail"
-                          label="Admin Email"
-                          type="email"
-                          required
-                          value={form.adminEmail}
-                          onChange={updateField("adminEmail")}
-                          error={errors.adminEmail}
-                          placeholder="admin@clinic.org"
-                          leftIcon={<Mail className="h-4 w-4" />}
-                        />
-                        <Input
-                          id="adminPassword"
-                          label="Admin Password"
-                          type="password"
-                          required
-                          value={form.adminPassword}
-                          onChange={updateField("adminPassword")}
-                          error={errors.adminPassword}
-                          placeholder="Admin password"
-                          leftIcon={<Lock className="h-4 w-4" />}
-                        />
                       </div>
                     </div>
                   </motion.div>

@@ -9,10 +9,12 @@ import {
   CheckCircle2,
   Send,
   MessageSquare,
+  AlertCircle,
 } from "lucide-react";
 import Button from "../../components/Button.jsx";
 import Input from "../../components/Input.jsx";
 import GlassPanel from "../../components/GlassPanel.jsx";
+import { submitEnquiry } from "../../services/enquiryService.js";
 import { fadeInUp, staggerChildren } from "../../components/animations/variants.js";
 
 const CONTACT_ITEMS = [
@@ -50,12 +52,39 @@ const CONTACT_ITEMS = [
 
 export default function Contact() {
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    if (!form.name || !form.email || !form.message) return;
-    setSubmitted(true);
+    setSubmitError("");
+    if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
+      setSubmitError("Please provide your name, email address, and message.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await submitEnquiry({
+        sender_name: form.name.trim(),
+        sender_email: form.email.trim(),
+        subject: form.subject.trim() || undefined,
+        message: form.message.trim(),
+      });
+      setSubmitted(true);
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      const msg =
+        typeof detail === "string"
+          ? detail
+          : Array.isArray(detail) && detail[0]?.msg
+          ? detail[0].msg
+          : "Unable to submit your inquiry right now. Please try again.";
+      setSubmitError(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -210,14 +239,23 @@ export default function Contact() {
                   />
                 </div>
 
+                {submitError && (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-rose-400/35 bg-rose-500/15 p-3.5 text-sm text-rose-100">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
+
                 <Button
                   type="submit"
                   variant="primary"
                   size="md"
+                  loading={isSubmitting}
+                  disabled={isSubmitting}
                   className="w-full sm:w-auto"
-                  rightIcon={<Send className="h-4 w-4" />}
+                  rightIcon={!isSubmitting ? <Send className="h-4 w-4" /> : undefined}
                 >
-                  Send Message
+                  {isSubmitting ? "Sending inquiry..." : "Send Message"}
                 </Button>
               </form>
             )}

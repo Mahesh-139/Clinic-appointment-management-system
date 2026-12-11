@@ -29,6 +29,7 @@ from app.main import app as fastapi_app
 from app.database.database import get_db
 from app.database.base import Base
 import app.models  # noqa: F401
+from app.database.seed_admin import ensure_initial_admin
 from app.models.appointment import Appointment, AppointmentStatus
 
 SQLITE_URL = "sqlite:///./test_phase4.db"
@@ -108,6 +109,23 @@ class TestPhase4Suite:
         assert doc_resp.status_code == 201
         TestPhase4Suite.doctor_id = doc_resp.json()["id"]
 
+        db = TestingSessionLocal()
+        try:
+            ensure_initial_admin(db)
+        finally:
+            db.close()
+        admin_token = client.post(
+            "/api/auth/login/admin",
+            json={"email": "admin@cliniccare.com", "password": "Admin@ClinicCare123"},
+        ).json()["access_token"]
+        assert (
+            client.patch(
+                f"/api/admin/doctors/{TestPhase4Suite.doctor_id}/approve",
+                headers={"Authorization": f"Bearer {admin_token}"},
+            ).status_code
+            == 200
+        )
+
         login_doc = client.post(
             "/api/auth/login",
             json={"email": "phase4.dr1@clinic.com", "password": "Password123!"},
@@ -132,6 +150,13 @@ class TestPhase4Suite:
         )
         assert doc2_resp.status_code == 201
         TestPhase4Suite.doctor2_id = doc2_resp.json()["id"]
+        assert (
+            client.patch(
+                f"/api/admin/doctors/{TestPhase4Suite.doctor2_id}/approve",
+                headers={"Authorization": f"Bearer {admin_token}"},
+            ).status_code
+            == 200
+        )
 
         login_doc2 = client.post(
             "/api/auth/login",

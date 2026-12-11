@@ -1,9 +1,47 @@
-// Only two roles exist in this system. Keep this list intentionally short —
-// adding a role here must be matched by backend role checks.
 export const ROLES = {
   PATIENT: "patient",
   DOCTOR: "doctor",
+  ADMIN: "admin",
 };
+
+export const DOCTOR_APPROVAL_STATUS = {
+  PENDING: "pending",
+  APPROVED: "approved",
+  REJECTED: "rejected",
+};
+
+export const ENQUIRY_STATUS = {
+  NEW: "new",
+  IN_PROGRESS: "in_progress",
+  RESOLVED: "resolved",
+};
+
+export const BUG_CATEGORIES = [
+  { value: "login", label: "Login" },
+  { value: "appointment_booking", label: "Appointment Booking" },
+  { value: "profile", label: "Profile" },
+  { value: "ui", label: "UI" },
+  { value: "technical", label: "Technical" },
+  { value: "other", label: "Other" },
+];
+
+export const BUG_STATUS = {
+  SUBMITTED: "submitted",
+  UNDER_REVIEW: "under_review",
+  IN_PROGRESS: "in_progress",
+  RESOLVED: "resolved",
+  REJECTED: "rejected",
+  CLOSED: "closed",
+};
+
+export const BUG_STATUS_OPTIONS = [
+  { value: "submitted", label: "Submitted" },
+  { value: "under_review", label: "Under Review" },
+  { value: "in_progress", label: "In Progress" },
+  { value: "resolved", label: "Resolved" },
+  { value: "rejected", label: "Rejected" },
+  { value: "closed", label: "Closed" },
+];
 
 // Appointment lifecycle. CANCELLED is a separate terminal state reachable
 // from BOOKED or CONFIRMED (not from COMPLETED).

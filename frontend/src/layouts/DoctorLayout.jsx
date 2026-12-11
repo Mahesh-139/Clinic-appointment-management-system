@@ -6,6 +6,7 @@ import {
   FileText,
   Pill,
   Bell,
+  Bug,
   User,
   Stethoscope,
 } from "lucide-react";
@@ -18,6 +19,7 @@ const LINKS = [
   { to: "/doctor/medical-records", label: "Medical Records", icon: FileText },
   { to: "/doctor/prescriptions", label: "Prescriptions", icon: Pill },
   { to: "/doctor/notifications", label: "Notifications", icon: Bell },
+  { to: "/doctor/report-bugs", label: "Report Bugs", icon: Bug },
   { to: "/doctor/profile", label: "Profile", icon: User },
 ];
 

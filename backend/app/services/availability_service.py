@@ -20,6 +20,7 @@ from sqlalchemy import select
 
 from app.models.availability import DoctorAvailability, DoctorUnavailableDate
 from app.models.appointment import Appointment, AppointmentStatus
+from app.models.doctor import Doctor
 from app.schemas.availability import AvailabilityUpdate, WeeklyAvailabilityDay, AvailabilityOut
 
 
@@ -54,6 +55,10 @@ def get_doctor_availability(db: Session, doctor_id: uuid.UUID) -> AvailabilityOu
 
 
 def set_doctor_availability(db: Session, doctor_id: uuid.UUID, payload: AvailabilityUpdate) -> None:
+    if db.get(Doctor, doctor_id) is None:
+        db.add(Doctor(id=doctor_id))
+        db.flush()
+
     # Replace-all semantics: simplest correct approach for a weekly
     # template that's edited as a whole form, not incrementally.
     db.query(DoctorAvailability).filter(DoctorAvailability.doctor_id == doctor_id).delete()
@@ -84,6 +89,10 @@ def _time_add_minutes(t: time, minutes: int) -> time:
 
 
 def _get_candidate_slots(db: Session, doctor_id: uuid.UUID, target_date: date_type) -> list[tuple[time, time]]:
+    # 0. Past dates never have bookable slots.
+    if target_date < date_type.today():
+        return []
+
     # 1. Blocked entirely if the doctor marked this date unavailable.
     is_unavailable = db.execute(
         select(DoctorUnavailableDate).where(
@@ -152,13 +161,18 @@ def get_available_slots(db: Session, doctor_id: uuid.UUID, target_date: date_typ
         )
     ).all()
 
-    def is_slot_taken(slot_start: time, slot_end: time) -> bool:
+    today = date_type.today()
+    now_time = datetime.now().time() if target_date == today else None
+
+    def is_slot_unavailable(slot_start: time, slot_end: time) -> bool:
+        if now_time is not None and slot_start <= now_time:
+            return True
         for appt_start, appt_end in taken_appts:
             if not (appt_end <= slot_start or appt_start >= slot_end):
                 return True
         return False
 
-    return [slot_start for slot_start, slot_end in candidate_slots if not is_slot_taken(slot_start, slot_end)]
+    return [slot_start for slot_start, slot_end in candidate_slots if not is_slot_unavailable(slot_start, slot_end)]
 
 
 def get_slots_detail(db: Session, doctor_id: uuid.UUID, target_date: date_type) -> tuple[list[time], list[dict]]:
@@ -174,17 +188,22 @@ def get_slots_detail(db: Session, doctor_id: uuid.UUID, target_date: date_type) 
         )
     ).all()
 
-    def is_slot_taken(slot_start: time, slot_end: time) -> bool:
+    today = date_type.today()
+    now_time = datetime.now().time() if target_date == today else None
+
+    def is_slot_unavailable(slot_start: time, slot_end: time) -> bool:
+        if now_time is not None and slot_start <= now_time:
+            return True
         for appt_start, appt_end in taken_appts:
             if not (appt_end <= slot_start or appt_start >= slot_end):
                 return True
         return False
 
-    available_slots = [slot_start for slot_start, slot_end in candidate_slots if not is_slot_taken(slot_start, slot_end)]
+    available_slots = [slot_start for slot_start, slot_end in candidate_slots if not is_slot_unavailable(slot_start, slot_end)]
     all_slots = [
         {
             "time": slot_start.strftime("%H:%M"),
-            "available": not is_slot_taken(slot_start, slot_end),
+            "available": not is_slot_unavailable(slot_start, slot_end),
         }
         for slot_start, slot_end in candidate_slots
     ]

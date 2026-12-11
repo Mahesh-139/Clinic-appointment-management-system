@@ -72,3 +72,30 @@ async def save_prescription_file(file: UploadFile) -> tuple[str, str]:
         f.write(content)
 
     return f"/uploads/prescriptions/{unique_name}", orig_name
+
+
+async def save_bug_screenshot(file: UploadFile) -> tuple[str, str]:
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in ALLOWED_PHOTO_EXTENSIONS or file.content_type not in ALLOWED_PHOTO_MIME_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid screenshot format. Allowed formats: JPG, PNG, WEBP.",
+        )
+
+    content = await file.read()
+    if len(content) > MAX_PHOTO_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Screenshot size exceeds maximum limit of 5MB.",
+        )
+
+    orig_name = os.path.basename(file.filename or f"screenshot{ext}")
+    unique_name = f"bug_{uuid.uuid4().hex}{ext}"
+    dest_dir = os.path.join(UPLOAD_DIR, "bug_screenshots")
+    os.makedirs(dest_dir, exist_ok=True)
+    file_path = os.path.join(dest_dir, unique_name)
+
+    with open(file_path, "wb") as f:
+        f.write(content)
+
+    return f"/uploads/bug_screenshots/{unique_name}", orig_name

@@ -40,6 +40,7 @@ def upload_prescription(
     file_url: str,
     original_filename: str,
     notes: str | None = None,
+    commit: bool = True,
 ) -> PrescriptionFileOut:
     """Create a new prescription file record in the database."""
     rx = PatientPrescriptionFile(
@@ -50,8 +51,11 @@ def upload_prescription(
         notes=notes,
     )
     db.add(rx)
-    db.commit()
-    db.refresh(rx)
+    if commit:
+        db.commit()
+        db.refresh(rx)
+    else:
+        db.flush()
     # Reload with relationships for display names
     rx = (
         db.query(PatientPrescriptionFile)
@@ -93,7 +97,8 @@ def search_patients(db: Session, query: str) -> list[dict]:
         db.query(Patient)
         .join(User, User.id == Patient.id)
         .filter(
-            (User.full_name.ilike(f"%{q}%")) | (User.email.ilike(f"%{q}%"))
+            User.is_active.is_(True),
+            (User.full_name.ilike(f"%{q}%")) | (User.email.ilike(f"%{q}%")),
         )
         .limit(20)
         .all()

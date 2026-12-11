@@ -11,7 +11,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import select, or_
 
-from app.models.doctor import Doctor
+from app.models.doctor import Doctor, DoctorApprovalStatus
 from app.models.patient import Patient
 from app.models.user import User
 from app.models.appointment import Appointment
@@ -38,7 +38,14 @@ def search_doctors(
     available_day: int | None = None,
     sort_by: str | None = None,
 ) -> list[dict]:
-    stmt = select(Doctor, User).join(User, User.id == Doctor.id).where(User.is_active.is_(True))
+    stmt = (
+        select(Doctor, User)
+        .join(User, User.id == Doctor.id)
+        .where(
+            User.is_active.is_(True),
+            Doctor.approval_status == DoctorApprovalStatus.APPROVED,
+        )
+    )
     if query:
         like = f"%{query.strip()}%"
         stmt = stmt.where(or_(User.full_name.ilike(like), Doctor.specialization.ilike(like)))
@@ -68,7 +75,12 @@ def search_doctors(
 
 def get_public_profile(db: Session, doctor_id: uuid.UUID) -> dict:
     doctor = db.get(Doctor, doctor_id)
-    if doctor is None:
+    if (
+        doctor is None
+        or doctor.user is None
+        or not doctor.user.is_active
+        or doctor.approval_status != DoctorApprovalStatus.APPROVED
+    ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Doctor not found.")
     return _to_public_dict(doctor, doctor.user)
 
@@ -145,4 +157,5 @@ def get_patient_for_doctor(db: Session, doctor_id: uuid.UUID, patient_id: uuid.U
         "date_of_birth": patient.date_of_birth if patient else None,
         "gender": patient.gender if patient else None,
         "address": patient.address if patient else None,
+        "photo_url": patient.photo_url if patient else None,
     }

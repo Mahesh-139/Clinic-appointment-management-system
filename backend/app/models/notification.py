@@ -39,7 +39,12 @@ class Notification(Base):
     )
 
     type: Mapped[NotificationType] = mapped_column(
-        SAEnum(NotificationType, name="notification_type"), nullable=False
+        SAEnum(
+            NotificationType,
+            name="notification_type",
+            values_callable=lambda obj: [e.value for e in obj],
+        ),
+        nullable=False,
     )
     title: Mapped[str] = mapped_column(String(150), nullable=False)
     message: Mapped[str] = mapped_column(String(500), nullable=False)

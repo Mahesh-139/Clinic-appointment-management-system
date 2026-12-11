@@ -20,10 +20,9 @@ from app.database.base import Base
 
 
 class UserRole(str, enum.Enum):
-    # Intentionally only two roles. See project architecture notes —
-    # no admin/staff/receptionist role exists in this system.
     PATIENT = "patient"
     DOCTOR = "doctor"
+    ADMIN = "admin"
 
 
 class User(Base):
@@ -49,7 +48,10 @@ class User(Base):
         back_populates="user", uselist=False, cascade="all, delete-orphan"
     )
     doctor_profile: Mapped["Doctor"] = relationship(
-        back_populates="user", uselist=False, cascade="all, delete-orphan"
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+        foreign_keys="[Doctor.id]",
     )
     notifications: Mapped[list["Notification"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"

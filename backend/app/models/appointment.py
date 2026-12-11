@@ -47,9 +47,9 @@ class Appointment(Base):
             "appointment_date",
             "start_time",
             unique=True,
-            # Kept in sync with AppointmentStatus.CANCELLED.value — a
-            # cancelled appointment frees the slot for rebooking.
-            postgresql_where=text("status != 'cancelled'"),
+            # Kept in sync with AppointmentStatus.CANCELLED.name in PostgreSQL —
+            # a cancelled appointment frees the slot for rebooking.
+            postgresql_where=text("status != 'CANCELLED'"),
         ),
     )
 

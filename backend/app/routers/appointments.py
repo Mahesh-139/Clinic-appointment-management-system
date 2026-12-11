@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 
 from app.database.database import get_db
+from app.models.patient import Patient
 from app.models.user import User, UserRole
 from app.schemas.appointment import (
     AppointmentCreate,
@@ -32,7 +33,12 @@ def book_appointment(
     current_user: User = Depends(require_patient),
     db: Session = Depends(get_db),
 ):
-    appointment = appointment_service.book_appointment(db, current_user.patient_profile, payload)
+    patient = current_user.patient_profile
+    if patient is None:
+        patient = Patient(id=current_user.id)
+        db.add(patient)
+        db.flush()
+    appointment = appointment_service.book_appointment(db, patient, payload)
     return appointment_service.to_out_dict(db, appointment, "patient")
 
 

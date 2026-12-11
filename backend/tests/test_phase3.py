@@ -25,6 +25,7 @@ from app.main import app as fastapi_app
 from app.database.database import get_db
 from app.database.base import Base
 import app.models  # noqa: F401
+from app.database.seed_admin import ensure_initial_admin
 
 SQLITE_URL = "sqlite:///./test_phase3.db"
 engine = create_engine(SQLITE_URL, connect_args={"check_same_thread": False})
@@ -74,6 +75,21 @@ def register_doctor(client, email, name, specialization="Cardiology", experience
         "admin_email": "maheshmbiradar5@gmail.com",
         "admin_password": "Mahesh@13",
     })
+    if resp.status_code == 201:
+        db = TestingSessionLocal()
+        try:
+            ensure_initial_admin(db)
+        finally:
+            db.close()
+        admin_token = client.post(
+            "/api/auth/login/admin",
+            json={"email": "admin@cliniccare.com", "password": "Admin@ClinicCare123"},
+        ).json()["access_token"]
+        app_resp = client.patch(
+            f"/api/admin/doctors/{resp.json()['id']}/approve",
+            headers={"Authorization": f"Bearer {admin_token}"},
+        )
+        assert app_resp.status_code == 200, app_resp.text
     return resp
 
 

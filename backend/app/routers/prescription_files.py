@@ -68,6 +68,7 @@ async def upload_prescription_to_patient(
         file_url=file_url,
         original_filename=original_filename,
         notes=notes,
+        commit=False,
     )
 
     from app.services import notification_service
@@ -76,7 +77,9 @@ async def upload_prescription_to_patient(
         patient_id=patient_id,
         doctor_name=current_user.full_name,
         filename=original_filename,
+        commit=False,
     )
+    db.commit()
 
     return result
 

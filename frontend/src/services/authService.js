@@ -24,6 +24,11 @@ export async function loginDoctor(credentials) {
   return data;
 }
 
+export async function loginAdmin(credentials) {
+  const { data } = await api.post("/auth/login/admin", credentials);
+  return data;
+}
+
 export async function logout() {
   try {
     // Stateless JWT: the backend call is a no-op today (see

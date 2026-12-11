@@ -22,6 +22,9 @@ from app.routers import (
     prescriptions_router,
     notifications_router,
     prescription_files_router,
+    enquiries_router,
+    bug_reports_router,
+    admin_router,
 )
 
 from contextlib import asynccontextmanager
@@ -49,6 +52,12 @@ async def lifespan(app: FastAPI):
                     conn.commit()
         except Exception:
             pass
+    if settings.environment != "test":
+        try:
+            from app.database.seed_admin import ensure_initial_admin
+            ensure_initial_admin()
+        except Exception as exc:
+            logger.warning(f"Skipping initial admin seed on startup: {exc}")
     yield
 
 
@@ -63,6 +72,7 @@ from app.database.database import engine
 logger = logging.getLogger("clinic_system")
 
 app = FastAPI(
+    
     title=settings.app_name,
     description="Phase 4 Production-Ready API for the Clinic Appointment Management System.",
     version="0.4.0",
@@ -99,12 +109,15 @@ app.add_middleware(
 )
 
 uploads_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "uploads"))
-os.makedirs(os.path.join(uploads_dir, "profiles"), exist_ok=True)
+profiles_dir = os.path.join(uploads_dir, "profiles")
+os.makedirs(profiles_dir, exist_ok=True)
 os.makedirs(os.path.join(uploads_dir, "prescriptions"), exist_ok=True)
+os.makedirs(os.path.join(uploads_dir, "bug_screenshots"), exist_ok=True)
 
-# Mount both /uploads and /api/uploads for flexible frontend compatibility
-app.mount("/api/uploads", StaticFiles(directory=uploads_dir), name="api_uploads")
-app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
+# Only public profile avatars are statically mounted; prescription documents
+# must be accessed through the authenticated /api/prescription-files/{id}/download route.
+app.mount("/api/uploads/profiles", StaticFiles(directory=profiles_dir), name="api_uploads_profiles")
+app.mount("/uploads/profiles", StaticFiles(directory=profiles_dir), name="uploads_profiles")
 
 api_prefix = "/api"
 app.include_router(auth_router, prefix=api_prefix)
@@ -116,6 +129,9 @@ app.include_router(medical_records_router, prefix=api_prefix)
 app.include_router(prescriptions_router, prefix=api_prefix)
 app.include_router(notifications_router, prefix=api_prefix)
 app.include_router(prescription_files_router, prefix=api_prefix)
+app.include_router(enquiries_router, prefix=api_prefix)
+app.include_router(bug_reports_router, prefix=api_prefix)
+app.include_router(admin_router, prefix=api_prefix)
 
 
 @app.get("/", tags=["health"])

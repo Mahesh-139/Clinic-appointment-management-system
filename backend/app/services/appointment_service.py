@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.models.appointment import Appointment, AppointmentStatus
-from app.models.doctor import Doctor
+from app.models.doctor import Doctor, DoctorApprovalStatus
 from app.models.patient import Patient
 from app.models.user import User
 from app.schemas.appointment import AppointmentCreate, AppointmentRescheduleRequest
@@ -55,7 +55,30 @@ def _slot_end_time(doctor_id: uuid.UUID, db: Session, target_date: date_type, st
     return combined.time()
 
 
+def _validate_target_datetime(target_date: date_type, target_slot: time) -> None:
+    today = date_type.today()
+    if target_date < today or (target_date == today and target_slot <= datetime.now().time()):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot book or reschedule an appointment in the past.",
+        )
+
+
 def book_appointment(db: Session, patient: Patient, payload: AppointmentCreate) -> Appointment:
+    doctor = db.get(Doctor, payload.doctor_id)
+    if doctor is None or doctor.user is None or not doctor.user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Doctor not found.",
+        )
+    if doctor.approval_status != DoctorApprovalStatus.APPROVED:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This doctor is not approved to accept appointments.",
+        )
+
+    _validate_target_datetime(payload.date, payload.slot)
+
     available = get_available_slots(db, payload.doctor_id, payload.date)
     if payload.slot not in available:
         raise HTTPException(
@@ -76,6 +99,10 @@ def book_appointment(db: Session, patient: Patient, payload: AppointmentCreate) 
     )
     db.add(appointment)
     try:
+        # Flush to assign appointment.id so confirmation notifications can share
+        # the same atomic transaction as the appointment row.
+        db.flush()
+        notification_service.notify_appointment_confirmation(db, appointment, commit=False)
         db.commit()
     except IntegrityError:
         # Someone else took the exact same slot between our check and the
@@ -87,8 +114,6 @@ def book_appointment(db: Session, patient: Patient, payload: AppointmentCreate) 
             detail="That slot was just booked by someone else. Please choose a different time.",
         )
     db.refresh(appointment)
-
-    notification_service.notify_appointment_confirmation(db, appointment)
     return appointment
 
 
@@ -100,6 +125,15 @@ def reschedule_appointment(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Only booked or confirmed appointments can be rescheduled.",
         )
+
+    doctor = db.get(Doctor, appointment.doctor_id)
+    if doctor is None or doctor.approval_status != DoctorApprovalStatus.APPROVED:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This doctor is not approved to accept appointments.",
+        )
+
+    _validate_target_datetime(payload.date, payload.slot)
 
     available = get_available_slots(db, appointment.doctor_id, payload.date)
     if payload.slot not in available:
@@ -114,6 +148,8 @@ def reschedule_appointment(
     appointment.status = AppointmentStatus.BOOKED  # back to the start of the lifecycle
 
     try:
+        db.flush()
+        notification_service.notify_appointment_rescheduled(db, appointment, commit=False)
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -122,8 +158,6 @@ def reschedule_appointment(
             detail="That slot was just booked by someone else. Please choose a different time.",
         )
     db.refresh(appointment)
-
-    notification_service.notify_appointment_rescheduled(db, appointment)
     return appointment
 
 
@@ -135,10 +169,10 @@ def cancel_appointment(db: Session, appointment: Appointment) -> Appointment:
         )
 
     appointment.status = AppointmentStatus.CANCELLED
+    db.flush()
+    notification_service.notify_appointment_cancellation(db, appointment, commit=False)
     db.commit()
     db.refresh(appointment)
-
-    notification_service.notify_appointment_cancellation(db, appointment)
     return appointment
 
 
@@ -151,10 +185,10 @@ def update_status(db: Session, appointment: Appointment, new_status: Appointment
         )
 
     appointment.status = new_status
+    db.flush()
+    notification_service.notify_appointment_status_update(db, appointment, new_status.value, commit=False)
     db.commit()
     db.refresh(appointment)
-
-    notification_service.notify_appointment_status_update(db, appointment, new_status.value)
     return appointment
 
 

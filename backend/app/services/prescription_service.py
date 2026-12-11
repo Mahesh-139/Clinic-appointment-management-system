@@ -10,7 +10,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 
-from app.models.appointment import Appointment
+from app.models.appointment import Appointment, AppointmentStatus
 from app.models.prescription import Prescription, PrescriptionItem
 from app.models.user import User
 from app.schemas.prescription import PrescriptionCreate
@@ -29,6 +29,12 @@ def create_prescription(
     db: Session, doctor_id: uuid.UUID, appointment_id: uuid.UUID, payload: PrescriptionCreate
 ) -> Prescription:
     appointment = _get_owned_appointment(db, appointment_id, doctor_id)
+
+    if appointment.status == AppointmentStatus.CANCELLED:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot create a prescription for a cancelled appointment.",
+        )
 
     existing = db.query(Prescription).filter(Prescription.appointment_id == appointment_id).first()
     if existing:

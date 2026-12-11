@@ -5,6 +5,7 @@ import { MotionConfig } from "framer-motion";
 import PublicLayout from "./layouts/PublicLayout.jsx";
 import PatientLayout from "./layouts/PatientLayout.jsx";
 import DoctorLayout from "./layouts/DoctorLayout.jsx";
+import AdminLayout from "./layouts/AdminLayout.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import LoadingState from "./components/LoadingState.jsx";
 import { ROLES } from "./utils/constants.js";
@@ -43,6 +44,15 @@ const Consultation = lazy(() => import("./pages/doctor/Consultation.jsx"));
 const DoctorMedicalRecords = lazy(() => import("./pages/doctor/MedicalRecords.jsx"));
 const DoctorPrescriptions = lazy(() => import("./pages/doctor/Prescriptions.jsx"));
 const DoctorNotifications = lazy(() => import("./pages/doctor/Notifications.jsx"));
+const ReportBugs = lazy(() => import("./pages/shared/ReportBugs.jsx"));
+
+// Admin pages - lazy-loaded chunks
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard.jsx"));
+const AdminDoctorApprovals = lazy(() => import("./pages/admin/DoctorApprovals.jsx"));
+const AdminEnquiries = lazy(() => import("./pages/admin/Enquiries.jsx"));
+const AdminReportedBugs = lazy(() => import("./pages/admin/ReportedBugs.jsx"));
+const AdminActivityLogs = lazy(() => import("./pages/admin/ActivityLogs.jsx"));
+const AdminProfile = lazy(() => import("./pages/admin/AdminProfile.jsx"));
 
 const NotFound = lazy(() => import("./pages/NotFound.jsx"));
 
@@ -90,6 +100,7 @@ export default function App() {
             <Route path="/patient/medical-records" element={<PatientMedicalRecords />} />
             <Route path="/patient/prescriptions" element={<PatientPrescriptions />} />
             <Route path="/patient/notifications" element={<PatientNotifications />} />
+            <Route path="/patient/report-bugs" element={<ReportBugs />} />
           </Route>
 
           {/* Doctor portal */}
@@ -110,6 +121,23 @@ export default function App() {
             <Route path="/doctor/medical-records" element={<DoctorMedicalRecords />} />
             <Route path="/doctor/prescriptions" element={<DoctorPrescriptions />} />
             <Route path="/doctor/notifications" element={<DoctorNotifications />} />
+            <Route path="/doctor/report-bugs" element={<ReportBugs />} />
+          </Route>
+
+          {/* Admin portal */}
+          <Route
+            element={
+              <ProtectedRoute allowedRole={ROLES.ADMIN}>
+                <AdminLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+            <Route path="/admin/doctor-approvals" element={<AdminDoctorApprovals />} />
+            <Route path="/admin/enquiries" element={<AdminEnquiries />} />
+            <Route path="/admin/bugs" element={<AdminReportedBugs />} />
+            <Route path="/admin/activity-logs" element={<AdminActivityLogs />} />
+            <Route path="/admin/profile" element={<AdminProfile />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

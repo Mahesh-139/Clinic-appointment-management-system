@@ -17,7 +17,7 @@ from app.models.appointment import AppointmentStatus
 
 
 class AppointmentCreate(BaseModel):
-    doctor_id: uuid.UUID | None = None
+    doctor_id: uuid.UUID
     date: date
     slot: time  # start time of the chosen slot; end_time is derived server-side
     reason_for_visit: str | None = None

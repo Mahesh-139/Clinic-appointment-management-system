@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     admin_email: str = "maheshmbiradar5@gmail.com"
     admin_password_hash: str = "$2b$12$sUhqZ38e6MTzSIgiV7.PLOAb56J/29KPHCTm74aD0XrRPSsbJ4sfy"
 
+    # --- Initial Seeded Admin Portal Account ---
+    initial_admin_email: str = "admin@cliniccare.com"
+    initial_admin_password: str = "Admin@ClinicCare123"
+    initial_admin_name: str = "ClinicCare Administrator"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

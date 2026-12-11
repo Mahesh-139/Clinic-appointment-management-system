@@ -21,6 +21,7 @@ from app.main import app as fastapi_app
 from app.database.database import get_db
 from app.database.base import Base
 import app.models  # noqa: F401 — registers all models with Base.metadata
+from app.database.seed_admin import ensure_initial_admin
 
 # ─── SQLite in-memory test database ───────────────────────────────────────────
 SQLITE_URL = "sqlite:///./test_phase2.db"
@@ -34,6 +35,23 @@ def override_get_db():
         yield db
     finally:
         db.close()
+
+
+def _approve_doctor_as_admin(client, doctor_id):
+    db = TestingSessionLocal()
+    try:
+        ensure_initial_admin(db)
+    finally:
+        db.close()
+    admin_token = client.post(
+        "/api/auth/login/admin",
+        json={"email": "admin@cliniccare.com", "password": "Admin@ClinicCare123"},
+    ).json()["access_token"]
+    r = client.patch(
+        f"/api/admin/doctors/{doctor_id}/approve",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert r.status_code == 200, r.text
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -110,6 +128,7 @@ class TestDoctorRegistration:
         data = resp.json()
         assert data["email"] == DOCTOR_DATA["email"]
         assert data["role"] == "doctor"
+        _approve_doctor_as_admin(client, data["id"])
 
     def test_register_doctor_duplicate_email(self, client):
         resp = client.post("/api/auth/register/doctor", json=DOCTOR_DATA)
@@ -195,6 +214,7 @@ class TestAuthMe:
         data = resp.json()
         assert data["email"] == DOCTOR_DATA["email"]
         assert data["role"] == "doctor"
+        _approve_doctor_as_admin(client, data["id"])
 
     def test_auth_me_no_token(self, client):
         resp = client.get("/api/auth/me")

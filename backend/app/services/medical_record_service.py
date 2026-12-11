@@ -34,6 +34,12 @@ def create_medical_record(
 ) -> MedicalRecord:
     appointment = _get_owned_appointment(db, appointment_id, doctor_id)
 
+    if appointment.status == AppointmentStatus.CANCELLED:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot create a medical record for a cancelled appointment.",
+        )
+
     existing = db.query(MedicalRecord).filter(MedicalRecord.appointment_id == appointment_id).first()
     if existing:
         raise HTTPException(
@@ -53,12 +59,12 @@ def create_medical_record(
         follow_up_date=payload.follow_up_date,
     )
     db.add(record)
-    # Transition appointment to COMPLETED
+    # Transition appointment to COMPLETED atomically with notification
     appointment.status = AppointmentStatus.COMPLETED
+    db.flush()
+    notification_service.notify_consultation_completed(db, appointment, commit=False)
     db.commit()
     db.refresh(record)
-
-    notification_service.notify_consultation_completed(db, appointment)
     return record
 
 

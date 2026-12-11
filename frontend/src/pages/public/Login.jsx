@@ -8,13 +8,14 @@ import {
   ArrowRight,
   Stethoscope,
   User,
+  ShieldCheck,
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
 import Input from "../../components/Input.jsx";
 import Button from "../../components/Button.jsx";
 import GlassPanel from "../../components/GlassPanel.jsx";
-import { loginPatient, loginDoctor } from "../../services/authService.js";
+import { loginPatient, loginDoctor, loginAdmin } from "../../services/authService.js";
 import { useAuth } from "../../hooks/useAuth.js";
 import { ROLES } from "../../utils/constants.js";
 import { fadeInUp, staggerChildren } from "../../components/animations/variants.js";
@@ -41,15 +42,24 @@ export default function Login() {
     setError("");
     setIsSubmitting(true);
     try {
-      const request = role === ROLES.DOCTOR ? loginDoctor : loginPatient;
+      const request =
+        role === ROLES.ADMIN
+          ? loginAdmin
+          : role === ROLES.DOCTOR
+          ? loginDoctor
+          : loginPatient;
       const data = await request({ email: email.trim(), password });
       login(data.user, role, data.access_token);
       const fromPath = location.state?.from?.pathname
         ? `${location.state.from.pathname}${location.state.from.search || ""}`
         : null;
-      const redirectTo =
-        fromPath ||
-        (role === ROLES.DOCTOR ? "/doctor/dashboard" : "/patient/dashboard");
+      const defaultPath =
+        role === ROLES.ADMIN
+          ? "/admin/dashboard"
+          : role === ROLES.DOCTOR
+          ? "/doctor/dashboard"
+          : "/patient/dashboard";
+      const redirectTo = fromPath || defaultPath;
       navigate(redirectTo, { replace: true });
     } catch (err) {
       const detail = err.response?.data?.detail;
@@ -137,10 +147,11 @@ export default function Login() {
               )}
 
               {/* Role Selector */}
-              <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-2xl border border-[#6BA3BE]/20 bg-[#031716]/65 p-1.5">
+              <div className="mb-6 grid grid-cols-3 gap-1.5 rounded-2xl border border-[#6BA3BE]/20 bg-[#031716]/65 p-1.5">
                 {[
                   { role: ROLES.PATIENT, label: "Patient", icon: User },
                   { role: ROLES.DOCTOR, label: "Doctor", icon: Stethoscope },
+                  { role: ROLES.ADMIN, label: "Admin", icon: ShieldCheck },
                 ].map((opt) => {
                   const Icon = opt.icon;
                   const active = role === opt.role;
@@ -212,7 +223,9 @@ export default function Login() {
               </form>
 
               <p className="mt-6 border-t border-[#6BA3BE]/20 pt-5 text-center text-sm text-[#89AAB9]">
-                {role === ROLES.PATIENT ? (
+                {role === ROLES.ADMIN ? (
+                  <span>Administrator access is provisioned internally by ClinicCare.</span>
+                ) : role === ROLES.PATIENT ? (
                   <>
                     New here?{" "}
                     <Link

@@ -25,6 +25,7 @@ def _create(
     title: str,
     message: str,
     related_appointment_id: uuid.UUID | None = None,
+    commit: bool = True,
 ) -> Notification:
     notification = Notification(
         user_id=user_id,
@@ -34,12 +35,15 @@ def _create(
         related_appointment_id=related_appointment_id,
     )
     db.add(notification)
-    db.commit()
-    db.refresh(notification)
+    if commit:
+        db.commit()
+        db.refresh(notification)
+    else:
+        db.flush()
     return notification
 
 
-def notify_appointment_confirmation(db: Session, appointment: Appointment) -> None:
+def notify_appointment_confirmation(db: Session, appointment: Appointment, commit: bool = True) -> None:
     _create(
         db,
         user_id=appointment.patient_id,
@@ -47,6 +51,7 @@ def notify_appointment_confirmation(db: Session, appointment: Appointment) -> No
         title="Appointment booked",
         message=f"Your appointment on {appointment.appointment_date} at {appointment.start_time} is confirmed.",
         related_appointment_id=appointment.id,
+        commit=commit,
     )
     _create(
         db,
@@ -55,10 +60,11 @@ def notify_appointment_confirmation(db: Session, appointment: Appointment) -> No
         title="New appointment booked",
         message=f"A patient booked an appointment on {appointment.appointment_date} at {appointment.start_time}.",
         related_appointment_id=appointment.id,
+        commit=commit,
     )
 
 
-def notify_appointment_cancellation(db: Session, appointment: Appointment) -> None:
+def notify_appointment_cancellation(db: Session, appointment: Appointment, commit: bool = True) -> None:
     for recipient_id in (appointment.patient_id, appointment.doctor_id):
         _create(
             db,
@@ -67,10 +73,11 @@ def notify_appointment_cancellation(db: Session, appointment: Appointment) -> No
             title="Appointment cancelled",
             message=f"The appointment on {appointment.appointment_date} at {appointment.start_time} was cancelled.",
             related_appointment_id=appointment.id,
+            commit=commit,
         )
 
 
-def notify_appointment_rescheduled(db: Session, appointment: Appointment) -> None:
+def notify_appointment_rescheduled(db: Session, appointment: Appointment, commit: bool = True) -> None:
     for recipient_id in (appointment.patient_id, appointment.doctor_id):
         _create(
             db,
@@ -79,6 +86,7 @@ def notify_appointment_rescheduled(db: Session, appointment: Appointment) -> Non
             title="Appointment rescheduled",
             message=f"The appointment was moved to {appointment.appointment_date} at {appointment.start_time}.",
             related_appointment_id=appointment.id,
+            commit=commit,
         )
 
 
@@ -108,7 +116,7 @@ def notify_appointment_reminder(db: Session, appointment: Appointment) -> None:
     )
 
 
-def notify_consultation_completed(db: Session, appointment: Appointment) -> None:
+def notify_consultation_completed(db: Session, appointment: Appointment, commit: bool = True) -> None:
     _create(
         db,
         user_id=appointment.patient_id,
@@ -116,20 +124,26 @@ def notify_consultation_completed(db: Session, appointment: Appointment) -> None
         title="Consultation completed",
         message=f"Your consultation notes for the visit on {appointment.appointment_date} are now available in your medical records.",
         related_appointment_id=appointment.id,
+        commit=commit,
     )
 
 
-def notify_prescription_added(db: Session, patient_id: uuid.UUID, doctor_name: str, filename: str) -> None:
+def notify_prescription_added(
+    db: Session, patient_id: uuid.UUID, doctor_name: str, filename: str, commit: bool = True
+) -> None:
     _create(
         db,
         user_id=patient_id,
         notification_type=NotificationType.PRESCRIPTION_ADDED,
         title="New prescription available",
         message=f"Dr. {doctor_name} has attached a new prescription: {filename}.",
+        commit=commit,
     )
 
 
-def notify_appointment_status_update(db: Session, appointment: Appointment, new_status: str) -> None:
+def notify_appointment_status_update(
+    db: Session, appointment: Appointment, new_status: str, commit: bool = True
+) -> None:
     for recipient_id in (appointment.patient_id, appointment.doctor_id):
         _create(
             db,
@@ -138,6 +152,7 @@ def notify_appointment_status_update(db: Session, appointment: Appointment, new_
             title="Appointment status updated",
             message=f"The appointment on {appointment.appointment_date} at {appointment.start_time} is now {new_status}.",
             related_appointment_id=appointment.id,
+            commit=commit,
         )
 
 

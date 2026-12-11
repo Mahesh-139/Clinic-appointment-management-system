@@ -58,6 +58,12 @@ def login_doctor(payload: LoginRequest, db: Session = Depends(get_db)):
     return TokenResponse(access_token=token, user=UserOut.model_validate(user))
 
 
+@router.post("/login/admin", response_model=TokenResponse)
+def login_admin(payload: LoginRequest, db: Session = Depends(get_db)):
+    user, token = auth_service.login_admin(db, payload)
+    return TokenResponse(access_token=token, user=UserOut.model_validate(user))
+
+
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout():
     # Stateless JWT: nothing to invalidate server-side in this phase.

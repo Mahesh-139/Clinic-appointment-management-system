@@ -26,7 +26,12 @@ export default function ProtectedRoute({ children, allowedRole }) {
   if (allowedRole && role !== allowedRole) {
     // Logged in, but as the wrong role — send them to their own dashboard
     // rather than a generic error.
-    const fallback = role === "doctor" ? "/doctor/dashboard" : "/patient/dashboard";
+    const fallback =
+      role === "admin"
+        ? "/admin/dashboard"
+        : role === "doctor"
+        ? "/doctor/dashboard"
+        : "/patient/dashboard";
     return <Navigate to={fallback} replace />;
   }
 

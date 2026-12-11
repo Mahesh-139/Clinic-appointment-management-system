@@ -11,7 +11,7 @@ from sqlalchemy import func
 
 from app.models.user import User, UserRole
 from app.models.patient import Patient
-from app.models.doctor import Doctor
+from app.models.doctor import Doctor, DoctorApprovalStatus
 from app.auth.password import hash_password, verify_password
 from app.auth.jwt_handler import create_access_token
 from app.schemas.auth import RegisterRequest, DoctorRegisterRequest, LoginRequest
@@ -47,16 +47,19 @@ def register_doctor(db: Session, payload: DoctorRegisterRequest) -> User:
     from app.models.availability import DoctorAvailability
     from datetime import time
 
-    settings = get_settings()
-    admin_email_configured = settings.admin_email.strip().lower()
-    if (
-        payload.admin_email.strip().lower() != admin_email_configured
-        or not verify_password(payload.admin_password, settings.admin_password_hash)
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Account can't be created. Admin details are incorrect.",
-        )
+    if payload.admin_email is not None or payload.admin_password is not None:
+        settings = get_settings()
+        admin_email_configured = settings.admin_email.strip().lower()
+        supplied_email = (payload.admin_email or "").strip().lower()
+        supplied_password = payload.admin_password or ""
+        if (
+            supplied_email != admin_email_configured
+            or not verify_password(supplied_password, settings.admin_password_hash)
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Account can't be created. Admin details are incorrect.",
+            )
 
     email_clean = payload.email.strip().lower()
     existing = db.query(User).filter(func.lower(User.email) == email_clean).first()
@@ -83,6 +86,7 @@ def register_doctor(db: Session, payload: DoctorRegisterRequest) -> User:
         experience_years=payload.experience_years,
         consultation_info=payload.consultation_info,
         photo_url=payload.photo_url,
+        approval_status=DoctorApprovalStatus.PENDING,
     )
     db.add(doctor_profile)
 
@@ -106,6 +110,23 @@ def register_doctor(db: Session, payload: DoctorRegisterRequest) -> User:
 
 
 
+def _check_doctor_approval(user: User) -> None:
+    if user.role != UserRole.DOCTOR:
+        return
+    profile = user.doctor_profile
+    if profile is None or profile.approval_status == DoctorApprovalStatus.PENDING:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your doctor registration is pending administrator approval.",
+        )
+    if profile.approval_status == DoctorApprovalStatus.REJECTED:
+        reason = f" Reason: {profile.rejection_reason}" if profile.rejection_reason else ""
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Your doctor registration was rejected.{reason}",
+        )
+
+
 def _authenticate(db: Session, payload: LoginRequest, expected_role: UserRole) -> User:
     email_clean = payload.email.strip().lower()
     user = db.query(User).filter(func.lower(User.email) == email_clean).first()
@@ -123,6 +144,7 @@ def _authenticate(db: Session, payload: LoginRequest, expected_role: UserRole) -
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="This account has been deactivated."
         )
+    _check_doctor_approval(user)
     return user
 
 
@@ -139,6 +161,7 @@ def login_user(db: Session, payload: LoginRequest) -> tuple[User, str]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="This account has been deactivated."
         )
+    _check_doctor_approval(user)
     token = create_access_token(user.id, user.role.value)
     return user, token
 
@@ -151,6 +174,12 @@ def login_patient(db: Session, payload: LoginRequest) -> tuple[User, str]:
 
 def login_doctor(db: Session, payload: LoginRequest) -> tuple[User, str]:
     user = _authenticate(db, payload, UserRole.DOCTOR)
+    token = create_access_token(user.id, user.role.value)
+    return user, token
+
+
+def login_admin(db: Session, payload: LoginRequest) -> tuple[User, str]:
+    user = _authenticate(db, payload, UserRole.ADMIN)
     token = create_access_token(user.id, user.role.value)
     return user, token
 

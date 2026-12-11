@@ -19,7 +19,12 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  const dashboardPath = role === "doctor" ? "/doctor/dashboard" : "/patient/dashboard";
+  const dashboardPath =
+    role === "admin"
+      ? "/admin/dashboard"
+      : role === "doctor"
+      ? "/doctor/dashboard"
+      : "/patient/dashboard";
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 16);

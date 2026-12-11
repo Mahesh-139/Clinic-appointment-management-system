@@ -6,6 +6,7 @@ import {
   FileText,
   Pill,
   Bell,
+  Bug,
   User,
 } from "lucide-react";
 import PortalShell from "../components/PortalShell.jsx";
@@ -17,6 +18,7 @@ const LINKS = [
   { to: "/patient/medical-records", label: "Medical Records", icon: FileText },
   { to: "/patient/prescriptions", label: "Prescriptions", icon: Pill },
   { to: "/patient/notifications", label: "Notifications", icon: Bell },
+  { to: "/patient/report-bugs", label: "Report Bugs", icon: Bug },
   { to: "/patient/profile", label: "Profile", icon: User },
 ];
 
